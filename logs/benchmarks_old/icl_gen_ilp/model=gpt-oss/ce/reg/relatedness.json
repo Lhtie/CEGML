@@ -1,0 +1,268 @@
+{
+    "task_type": "ilp",
+    "benchmark_id": "relatedness",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nClosed-world background facts for each input num_constants value: {\"20\":{\"parent\":[[0,19],[2,9],[2,12],[2,15],[3,9],[3,12],[3,15],[4,19],[5,6],[7,5],[10,6],[11,5],[12,8],[13,2],[13,10],[16,8],[17,2],[17,10]]},\"24\":{\"parent\":[[0,12],[2,21],[2,22],[7,11],[8,21],[8,22],[9,2],[9,3],[9,4],[9,10],[9,17],[9,18],[9,20],[9,23],[10,1],[10,5],[10,7],[13,2],[13,3],[13,4],[13,10],[13,17],[13,18],[13,20],[13,23],[14,11],[16,1],[16,5],[16,7],[18,12]]}} Target arity: target/2. Training N=20; evaluation/CE N=24. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 20, \"atom\": \"target(13,5)\"} => true\n{\"num_constants\": 20, \"atom\": \"target(4,12)\"} => false\n{\"num_constants\": 20, \"atom\": \"target(0,4)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer target predicate from examples using background parent relation. We have 20 constants (0-19). Parent pairs given. Need to find rule(s) that make target true for (13,5) and (0,4) and false for (4,12). Likely target is ancestor? Let's see: parent relation: list for 20 case.\n\nParent pairs:\n[0,19]\n[2,9]\n[2,12]\n[2,15]\n[3,9]\n[3,12]\n[3,15]\n[4,19]\n[5,6]\n[7,5]\n[10,6]\n[11,5]\n[12,8]\n[13,2]\n[13,10]\n[16,8]\n[17,2]\n[17,10]\n\nInterpretation: parent(X,Y) meaning X is parent of Y? Usually parent(child,parent) but here maybe parent(child,parent) or parent(parent,child). Let's test: target(13,5) true. Is there a relationship? 13 is parent of 2 and 10. 5 is child of 7,11? Actually parent pairs include [7,5] and [11,5] meaning 7 parent of 5? If first is parent, second child. So 13 is parent of 2 and 10. 5 is child of 7 and 11. Not directly related.\n\nMaybe target is \"cousin\"? Or \"descendant\"? Let's see if 13 is ancestor of 5? Path: 13->2 (parent). 2->9,12,15 (children). 9 has no outgoing? Not listed as parent of something else. 12->8. 8 not parent of anything. So 13 not ancestor of 5.\n\nMaybe target is \"related via common ancestor\"? 13 and 5 share ancestor? 13's ancestors? Who is parent of 13? Not listed. So 13 has no parent. 5's ancestors: 7 and 11 are parents. Those have no parents listed. So no common ancestor.\n\nMaybe target is \"not sibling\"? Not.\n\nLet's examine true example (0,4). 0 parent of 19. 4 parent of 19. So they share a child (19). So maybe target is \"share a child\" i.e., have a common child (co-parents). For (13,5) true: do they share a child? 13's children: 2,10. 5's children: 6? Actually parent pairs include [5,6] meaning 5 parent of 6. So 13's children: 2,10. 5's child: 6. No common child. So not.\n\nMaybe target is \"share a parent\" (i.e., siblings). 0 and 4 share parent? Who is parent of 0? Not listed. Parent of 4? Not listed. So not.\n\nMaybe target is \"connected via parent relation in undirected sense within distance 2\"? Let's compute distance between 13 and5: 13->2 (parent). 2->? children 9,12,15. 5 is child of 7,11. Not connected.\n\nMaybe target is \"there exists a path of length 2 from first to second via parent\"? 13->2 and 2->? none to 5. 13->10 and 10->6 (since 10 parent of 6). 6 is child of 5? Actually 5 parent of 6, so 6 is child of 5. So path: 13 parent of 10, 10 parent of 6, 5 parent of 6. That's like they share a grandchild? Not.\n\nMaybe target is \"there exists a node Z such that parent(X,Z) and parent(Y,Z)\" (common child). For (13,5): do they have common child? 13's children: 2,10. 5's children:6. No. So false.\n\nMaybe target is \"there exists Z such that parent(Z,X) and parent(Z,Y)\" (common parent). For (13,5): common parent? Who is parent of 13? none. parent of 5: 7,11. No.\n\nMaybe target is \"there exists Z such that parent(X,Z) and parent(Z,Y)\" (X is grandparent of Y). For (13,5): 13 parent of 10, 10 parent of 6, 5 parent of 6. Not Y. So not.\n\nMaybe target is \"there exists Z such that parent(Z,X) and parent(Y,Z)\" (X is child of Z and Z is child of Y) i.e., Y is grandparent of X. For (13,5): need Z such that parent(Z,13) and parent(5,Z). No parent of 13.\n\nMaybe target is \"there exists Z such that parent(X,Z) and parent(Y,Z')\" something else.\n\nLet's examine false example (4,12). 4 parent of 19. 12 parent of 8. No obvious relation. Could be that target true when there is a path of length exactly 2 between them (undirected). Let's compute undirected graph edges parent relation both ways. Path between 13 and5: 13-10-6-5 (13 to10, 10 to6, 5 to6). That's length 3 edges. So distance 3. For 0 and4: 0-19-4 distance 2. So both have path length <=3. For 4 and12: 4-19? 19 has no other edges. 12-8-? 8 has parents 12,16? Actually 16 parent of 8. So 12-8-16. No connection to 4. So distance infinite. So maybe target true if they are connected in the undirected parent graph (i.e., same connected component). 13 and5 are connected via 13-10-6-5, yes. 0 and4 connected via 0-19-4, yes. 4 and12 are not connected, false. So target = \"connected\".\n\nThus target(X,Y) true iff there exists a chain of parent relations (any direction) linking X and Y (i.e., they are in same connected component of the undirected graph). This can be expressed via recursive rule using invented predicate conn/2.\n\nWe can define conn(X,Y) :- parent(X,Y). conn(X,Y) :- parent(Y,X). conn(X,Y) :- parent(X,Z), conn(Z,Y). conn(X,Y) :- parent(Z,X), conn(Z,Y). But we need at most two body atoms per clause, up to three variables. Could define reachable via undirected.\n\nSimplify: define undirected edge edge(X,Y) :- parent(X,Y). edge(X,Y) :- parent(Y,X). Then define conn via transitive closure: conn(X,Y) :- edge(X,Y). conn(X,Y) :- edge(X,Z), conn(Z,Y). That's two body atoms, variables X,Y,Z (3 distinct). Good.\n\nTarget can be alias of conn.\n\nWe need to ensure false example not derived. Since 4 and12 are in different components, no path.\n\nThus program:\n\nedge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).\n\nBut careful: recursion uses target itself, okay.\n\nWe must ensure target true for (13,5) via path length 3: edge(13,10) true, then target(10,5) via edge(10,6) and target(6,5) via edge(5,6) (since edge symmetric). Works.\n\nCheck (0,4): edge(0,19) then target(19,4) via edge(19,4). Works.\n\nCheck (4,12): no edge chain.\n\nThus program within limits.\n\nWe need to output only clauses, no declarations. Provide concise reasoning.\n\nLet's craft final answer.assistantfinal<reasoning>\nThe examples are satisfied when the target predicate holds exactly for pairs of constants that belong to the same connected component of the undirected graph obtained from the **parent** relation (treat each parent link as an undirected edge).  \n- 0 and\u202f4 are linked via 0\u201119\u20114 \u2192 target true.  \n- 13 and\u202f5 are linked via 13\u201110\u20116\u20115 \u2192 target true.  \n- 4 and\u202f12 lie in different components \u2192 target false.  \n\nThus we define an auxiliary symmetric edge predicate and a transitive closure (conn) that is used as the target.\n</reasoning>\n\n<ans>\nedge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\n\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).\n</ans>",
+                "Prediction": "edge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\n\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).",
+                "Reasoning": "The examples are satisfied when the target predicate holds exactly for pairs of constants that belong to the same connected component of the undirected graph obtained from the **parent** relation (treat each parent link as an undirected edge).  \n- 0 and\u202f4 are linked via 0\u201119\u20114 \u2192 target true.  \n- 13 and\u202f5 are linked via 13\u201110\u20116\u20115 \u2192 target true.  \n- 4 and\u202f12 lie in different components \u2192 target false.  \n\nThus we define an auxiliary symmetric edge predicate and a transitive closure (conn) that is used as the target.",
+                "TokenUsage": {
+                    "InputTokens": 690,
+                    "OutputTokens": 1882,
+                    "TotalTokens": 2572,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 690,
+                    "KnownOutputTokens": 1882,
+                    "Calls": [
+                        {
+                            "InputTokens": 690,
+                            "OutputTokens": 1882,
+                            "TotalTokens": 2572,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "backend": "cvc5_python_api",
+                    "policy": "finite_Horn_ranked_smt_v1",
+                    "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                    "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                    "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                    "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                    "unbounded_rule_equivalence_proved": false,
+                    "contexts": [
+                        {
+                            "split": "train",
+                            "num_constants": 20,
+                            "target_atoms_checked": 400,
+                            "ground_atoms": 241,
+                            "encoded_atoms": 241,
+                            "ground_supports": 532
+                        },
+                        {
+                            "split": "eval",
+                            "num_constants": 24,
+                            "target_atoms_checked": 576,
+                            "ground_atoms": 501,
+                            "encoded_atoms": 501,
+                            "ground_supports": 1380
+                        }
+                    ],
+                    "timeout_ms_per_check": 10000,
+                    "wall_seconds": 30,
+                    "max_work": 10000000,
+                    "max_facts_and_supports": 300000,
+                    "queries": 1,
+                    "complete": true,
+                    "fallback": null,
+                    "status": "finite_unsat",
+                    "elapsed_seconds": 0.194746
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 576,
+                    "correct": 576,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true,
+                    "mse": 0.0,
+                    "paper_success_threshold": 0.0001,
+                    "paper_symbolic_success": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 3,
+                "CurrentGuess": "edge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\n\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).",
+                "CurrentGuessReasoning": "The examples are satisfied when the target predicate holds exactly for pairs of constants that belong to the same connected component of the undirected graph obtained from the **parent** relation (treat each parent link as an undirected edge).  \n- 0 and\u202f4 are linked via 0\u201119\u20114 \u2192 target true.  \n- 13 and\u202f5 are linked via 13\u201110\u20116\u20115 \u2192 target true.  \n- 4 and\u202f12 lie in different components \u2192 target false.  \n\nThus we define an auxiliary symmetric edge predicate and a transitive closure (conn) that is used as the target.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nClosed-world background facts for each input num_constants value: {\"20\":{\"parent\":[[0,19],[2,9],[2,12],[2,15],[3,9],[3,12],[3,15],[4,19],[5,6],[7,5],[10,6],[11,5],[12,8],[13,2],[13,10],[16,8],[17,2],[17,10]]},\"24\":{\"parent\":[[0,12],[2,21],[2,22],[7,11],[8,21],[8,22],[9,2],[9,3],[9,4],[9,10],[9,17],[9,18],[9,20],[9,23],[10,1],[10,5],[10,7],[13,2],[13,3],[13,4],[13,10],[13,17],[13,18],[13,20],[13,23],[14,11],[16,1],[16,5],[16,7],[18,12]]}} Target arity: target/2. Training N=20; evaluation/CE N=24. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 20, \"atom\": \"target(13,5)\"} => true\n{\"num_constants\": 20, \"atom\": \"target(4,12)\"} => false\n{\"num_constants\": 20, \"atom\": \"target(0,4)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer target predicate from examples using background parent relation. We have 20 constants (0-19). Parent pairs given. Need to find rule(s) that make target true for (13,5) and (0,4) and false for (4,12). Likely target is ancestor? Let's see: parent relation: list for 20 case.\n\nParent pairs:\n[0,19]\n[2,9]\n[2,12]\n[2,15]\n[3,9]\n[3,12]\n[3,15]\n[4,19]\n[5,6]\n[7,5]\n[10,6]\n[11,5]\n[12,8]\n[13,2]\n[13,10]\n[16,8]\n[17,2]\n[17,10]\n\nInterpretation: parent(X,Y) meaning X is parent of Y? Usually parent(child,parent) but here maybe parent(child,parent) or parent(parent,child). Let's test: target(13,5) true. Is there a relationship? 13 is parent of 2 and 10. 5 is child of 7,11? Actually parent pairs include [7,5] and [11,5] meaning 7 parent of 5? If first is parent, second child. So 13 is parent of 2 and 10. 5 is child of 7 and 11. Not directly related.\n\nMaybe target is \"cousin\"? Or \"descendant\"? Let's see if 13 is ancestor of 5? Path: 13->2 (parent). 2->9,12,15 (children). 9 has no outgoing? Not listed as parent of something else. 12->8. 8 not parent of anything. So 13 not ancestor of 5.\n\nMaybe target is \"related via common ancestor\"? 13 and 5 share ancestor? 13's ancestors? Who is parent of 13? Not listed. So 13 has no parent. 5's ancestors: 7 and 11 are parents. Those have no parents listed. So no common ancestor.\n\nMaybe target is \"not sibling\"? Not.\n\nLet's examine true example (0,4). 0 parent of 19. 4 parent of 19. So they share a child (19). So maybe target is \"share a child\" i.e., have a common child (co-parents). For (13,5) true: do they share a child? 13's children: 2,10. 5's children: 6? Actually parent pairs include [5,6] meaning 5 parent of 6. So 13's children: 2,10. 5's child: 6. No common child. So not.\n\nMaybe target is \"share a parent\" (i.e., siblings). 0 and 4 share parent? Who is parent of 0? Not listed. Parent of 4? Not listed. So not.\n\nMaybe target is \"connected via parent relation in undirected sense within distance 2\"? Let's compute distance between 13 and5: 13->2 (parent). 2->? children 9,12,15. 5 is child of 7,11. Not connected.\n\nMaybe target is \"there exists a path of length 2 from first to second via parent\"? 13->2 and 2->? none to 5. 13->10 and 10->6 (since 10 parent of 6). 6 is child of 5? Actually 5 parent of 6, so 6 is child of 5. So path: 13 parent of 10, 10 parent of 6, 5 parent of 6. That's like they share a grandchild? Not.\n\nMaybe target is \"there exists a node Z such that parent(X,Z) and parent(Y,Z)\" (common child). For (13,5): do they have common child? 13's children: 2,10. 5's children:6. No. So false.\n\nMaybe target is \"there exists Z such that parent(Z,X) and parent(Z,Y)\" (common parent). For (13,5): common parent? Who is parent of 13? none. parent of 5: 7,11. No.\n\nMaybe target is \"there exists Z such that parent(X,Z) and parent(Z,Y)\" (X is grandparent of Y). For (13,5): 13 parent of 10, 10 parent of 6, 5 parent of 6. Not Y. So not.\n\nMaybe target is \"there exists Z such that parent(Z,X) and parent(Y,Z)\" (X is child of Z and Z is child of Y) i.e., Y is grandparent of X. For (13,5): need Z such that parent(Z,13) and parent(5,Z). No parent of 13.\n\nMaybe target is \"there exists Z such that parent(X,Z) and parent(Y,Z')\" something else.\n\nLet's examine false example (4,12). 4 parent of 19. 12 parent of 8. No obvious relation. Could be that target true when there is a path of length exactly 2 between them (undirected). Let's compute undirected graph edges parent relation both ways. Path between 13 and5: 13-10-6-5 (13 to10, 10 to6, 5 to6). That's length 3 edges. So distance 3. For 0 and4: 0-19-4 distance 2. So both have path length <=3. For 4 and12: 4-19? 19 has no other edges. 12-8-? 8 has parents 12,16? Actually 16 parent of 8. So 12-8-16. No connection to 4. So distance infinite. So maybe target true if they are connected in the undirected parent graph (i.e., same connected component). 13 and5 are connected via 13-10-6-5, yes. 0 and4 connected via 0-19-4, yes. 4 and12 are not connected, false. So target = \"connected\".\n\nThus target(X,Y) true iff there exists a chain of parent relations (any direction) linking X and Y (i.e., they are in same connected component of the undirected graph). This can be expressed via recursive rule using invented predicate conn/2.\n\nWe can define conn(X,Y) :- parent(X,Y). conn(X,Y) :- parent(Y,X). conn(X,Y) :- parent(X,Z), conn(Z,Y). conn(X,Y) :- parent(Z,X), conn(Z,Y). But we need at most two body atoms per clause, up to three variables. Could define reachable via undirected.\n\nSimplify: define undirected edge edge(X,Y) :- parent(X,Y). edge(X,Y) :- parent(Y,X). Then define conn via transitive closure: conn(X,Y) :- edge(X,Y). conn(X,Y) :- edge(X,Z), conn(Z,Y). That's two body atoms, variables X,Y,Z (3 distinct). Good.\n\nTarget can be alias of conn.\n\nWe need to ensure false example not derived. Since 4 and12 are in different components, no path.\n\nThus program:\n\nedge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).\n\nBut careful: recursion uses target itself, okay.\n\nWe must ensure target true for (13,5) via path length 3: edge(13,10) true, then target(10,5) via edge(10,6) and target(6,5) via edge(5,6) (since edge symmetric). Works.\n\nCheck (0,4): edge(0,19) then target(19,4) via edge(19,4). Works.\n\nCheck (4,12): no edge chain.\n\nThus program within limits.\n\nWe need to output only clauses, no declarations. Provide concise reasoning.\n\nLet's craft final answer.assistantfinal<reasoning>\nThe examples are satisfied when the target predicate holds exactly for pairs of constants that belong to the same connected component of the undirected graph obtained from the **parent** relation (treat each parent link as an undirected edge).  \n- 0 and\u202f4 are linked via 0\u201119\u20114 \u2192 target true.  \n- 13 and\u202f5 are linked via 13\u201110\u20116\u20115 \u2192 target true.  \n- 4 and\u202f12 lie in different components \u2192 target false.  \n\nThus we define an auxiliary symmetric edge predicate and a transitive closure (conn) that is used as the target.\n</reasoning>\n\n<ans>\nedge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\n\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).\n</ans>",
+                        "Prediction": "edge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\n\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).",
+                        "Reasoning": "The examples are satisfied when the target predicate holds exactly for pairs of constants that belong to the same connected component of the undirected graph obtained from the **parent** relation (treat each parent link as an undirected edge).  \n- 0 and\u202f4 are linked via 0\u201119\u20114 \u2192 target true.  \n- 13 and\u202f5 are linked via 13\u201110\u20116\u20115 \u2192 target true.  \n- 4 and\u202f12 lie in different components \u2192 target false.  \n\nThus we define an auxiliary symmetric edge predicate and a transitive closure (conn) that is used as the target.",
+                        "TokenUsage": {
+                            "InputTokens": 690,
+                            "OutputTokens": 1882,
+                            "TotalTokens": 2572,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "backend": "cvc5_python_api",
+                            "policy": "finite_Horn_ranked_smt_v1",
+                            "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                            "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                            "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                            "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                            "unbounded_rule_equivalence_proved": false,
+                            "contexts": [
+                                {
+                                    "split": "train",
+                                    "num_constants": 20,
+                                    "target_atoms_checked": 400,
+                                    "ground_atoms": 241,
+                                    "encoded_atoms": 241,
+                                    "ground_supports": 532
+                                },
+                                {
+                                    "split": "eval",
+                                    "num_constants": 24,
+                                    "target_atoms_checked": 576,
+                                    "ground_atoms": 501,
+                                    "encoded_atoms": 501,
+                                    "ground_supports": 1380
+                                }
+                            ],
+                            "timeout_ms_per_check": 10000,
+                            "wall_seconds": 30,
+                            "max_work": 10000000,
+                            "max_facts_and_supports": 300000,
+                            "queries": 1,
+                            "complete": true,
+                            "fallback": null,
+                            "status": "finite_unsat",
+                            "elapsed_seconds": 0.194746
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 576,
+                            "correct": 576,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true,
+                            "mse": 0.0,
+                            "paper_success_threshold": 0.0001,
+                            "paper_symbolic_success": true
+                        }
+                    }
+                ],
+                "InputTokens": 690,
+                "OutputTokens": 1882,
+                "Counterexamples": [
+                    [
+                        {
+                            "num_constants": 20,
+                            "atom": "target(13,5)"
+                        },
+                        true
+                    ],
+                    [
+                        {
+                            "num_constants": 20,
+                            "atom": "target(4,12)"
+                        },
+                        false
+                    ],
+                    [
+                        {
+                            "num_constants": 20,
+                            "atom": "target(0,4)"
+                        },
+                        true
+                    ]
+                ],
+                "TrainingExampleSource": "initial",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer target predicate from examples using background parent relation. We have 20 constants (0-19). Parent pairs given. Need to find rule(s) that make target true for (13,5) and (0,4) and false for (4,12). Likely target is ancestor? Let's see: parent relation: list for 20 case.\n\nParent pairs:\n[0,19]\n[2,9]\n[2,12]\n[2,15]\n[3,9]\n[3,12]\n[3,15]\n[4,19]\n[5,6]\n[7,5]\n[10,6]\n[11,5]\n[12,8]\n[13,2]\n[13,10]\n[16,8]\n[17,2]\n[17,10]\n\nInterpretation: parent(X,Y) meaning X is parent of Y? Usually parent(child,parent) but here maybe parent(child,parent) or parent(parent,child). Let's test: target(13,5) true. Is there a relationship? 13 is parent of 2 and 10. 5 is child of 7,11? Actually parent pairs include [7,5] and [11,5] meaning 7 parent of 5? If first is parent, second child. So 13 is parent of 2 and 10. 5 is child of 7 and 11. Not directly related.\n\nMaybe target is \"cousin\"? Or \"descendant\"? Let's see if 13 is ancestor of 5? Path: 13->2 (parent). 2->9,12,15 (children). 9 has no outgoing? Not listed as parent of something else. 12->8. 8 not parent of anything. So 13 not ancestor of 5.\n\nMaybe target is \"related via common ancestor\"? 13 and 5 share ancestor? 13's ancestors? Who is parent of 13? Not listed. So 13 has no parent. 5's ancestors: 7 and 11 are parents. Those have no parents listed. So no common ancestor.\n\nMaybe target is \"not sibling\"? Not.\n\nLet's examine true example (0,4). 0 parent of 19. 4 parent of 19. So they share a child (19). So maybe target is \"share a child\" i.e., have a common child (co-parents). For (13,5) true: do they share a child? 13's children: 2,10. 5's children: 6? Actually parent pairs include [5,6] meaning 5 parent of 6. So 13's children: 2,10. 5's child: 6. No common child. So not.\n\nMaybe target is \"share a parent\" (i.e., siblings). 0 and 4 share parent? Who is parent of 0? Not listed. Parent of 4? Not listed. So not.\n\nMaybe target is \"connected via parent relation in undirected sense within distance 2\"? Let's compute distance between 13 and5: 13->2 (parent). 2->? children 9,12,15. 5 is child of 7,11. Not connected.\n\nMaybe target is \"there exists a path of length 2 from first to second via parent\"? 13->2 and 2->? none to 5. 13->10 and 10->6 (since 10 parent of 6). 6 is child of 5? Actually 5 parent of 6, so 6 is child of 5. So path: 13 parent of 10, 10 parent of 6, 5 parent of 6. That's like they share a grandchild? Not.\n\nMaybe target is \"there exists a node Z such that parent(X,Z) and parent(Y,Z)\" (common child). For (13,5): do they have common child? 13's children: 2,10. 5's children:6. No. So false.\n\nMaybe target is \"there exists Z such that parent(Z,X) and parent(Z,Y)\" (common parent). For (13,5): common parent? Who is parent of 13? none. parent of 5: 7,11. No.\n\nMaybe target is \"there exists Z such that parent(X,Z) and parent(Z,Y)\" (X is grandparent of Y). For (13,5): 13 parent of 10, 10 parent of 6, 5 parent of 6. Not Y. So not.\n\nMaybe target is \"there exists Z such that parent(Z,X) and parent(Y,Z)\" (X is child of Z and Z is child of Y) i.e., Y is grandparent of X. For (13,5): need Z such that parent(Z,13) and parent(5,Z). No parent of 13.\n\nMaybe target is \"there exists Z such that parent(X,Z) and parent(Y,Z')\" something else.\n\nLet's examine false example (4,12). 4 parent of 19. 12 parent of 8. No obvious relation. Could be that target true when there is a path of length exactly 2 between them (undirected). Let's compute undirected graph edges parent relation both ways. Path between 13 and5: 13-10-6-5 (13 to10, 10 to6, 5 to6). That's length 3 edges. So distance 3. For 0 and4: 0-19-4 distance 2. So both have path length <=3. For 4 and12: 4-19? 19 has no other edges. 12-8-? 8 has parents 12,16? Actually 16 parent of 8. So 12-8-16. No connection to 4. So distance infinite. So maybe target true if they are connected in the undirected parent graph (i.e., same connected component). 13 and5 are connected via 13-10-6-5, yes. 0 and4 connected via 0-19-4, yes. 4 and12 are not connected, false. So target = \"connected\".\n\nThus target(X,Y) true iff there exists a chain of parent relations (any direction) linking X and Y (i.e., they are in same connected component of the undirected graph). This can be expressed via recursive rule using invented predicate conn/2.\n\nWe can define conn(X,Y) :- parent(X,Y). conn(X,Y) :- parent(Y,X). conn(X,Y) :- parent(X,Z), conn(Z,Y). conn(X,Y) :- parent(Z,X), conn(Z,Y). But we need at most two body atoms per clause, up to three variables. Could define reachable via undirected.\n\nSimplify: define undirected edge edge(X,Y) :- parent(X,Y). edge(X,Y) :- parent(Y,X). Then define conn via transitive closure: conn(X,Y) :- edge(X,Y). conn(X,Y) :- edge(X,Z), conn(Z,Y). That's two body atoms, variables X,Y,Z (3 distinct). Good.\n\nTarget can be alias of conn.\n\nWe need to ensure false example not derived. Since 4 and12 are in different components, no path.\n\nThus program:\n\nedge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).\n\nBut careful: recursion uses target itself, okay.\n\nWe must ensure target true for (13,5) via path length 3: edge(13,10) true, then target(10,5) via edge(10,6) and target(6,5) via edge(5,6) (since edge symmetric). Works.\n\nCheck (0,4): edge(0,19) then target(19,4) via edge(19,4). Works.\n\nCheck (4,12): no edge chain.\n\nThus program within limits.\n\nWe need to output only clauses, no declarations. Provide concise reasoning.\n\nLet's craft final answer.assistantfinal<reasoning>\nThe examples are satisfied when the target predicate holds exactly for pairs of constants that belong to the same connected component of the undirected graph obtained from the **parent** relation (treat each parent link as an undirected edge).  \n- 0 and\u202f4 are linked via 0\u201119\u20114 \u2192 target true.  \n- 13 and\u202f5 are linked via 13\u201110\u20116\u20115 \u2192 target true.  \n- 4 and\u202f12 lie in different components \u2192 target false.  \n\nThus we define an auxiliary symmetric edge predicate and a transitive closure (conn) that is used as the target.\n</reasoning>\n\n<ans>\nedge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\n\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).\n</ans>",
+                        "Prediction": "edge(X,Y) :- parent(X,Y).\nedge(X,Y) :- parent(Y,X).\n\ntarget(X,Y) :- edge(X,Y).\ntarget(X,Y) :- edge(X,Z), target(Z,Y).",
+                        "Reasoning": "The examples are satisfied when the target predicate holds exactly for pairs of constants that belong to the same connected component of the undirected graph obtained from the **parent** relation (treat each parent link as an undirected edge).  \n- 0 and\u202f4 are linked via 0\u201119\u20114 \u2192 target true.  \n- 13 and\u202f5 are linked via 13\u201110\u20116\u20115 \u2192 target true.  \n- 4 and\u202f12 lie in different components \u2192 target false.  \n\nThus we define an auxiliary symmetric edge predicate and a transitive closure (conn) that is used as the target.",
+                        "TokenUsage": {
+                            "InputTokens": 690,
+                            "OutputTokens": 1882,
+                            "TotalTokens": 2572,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_finite_Horn_least_fixed_point",
+    "TaskSettings": {
+        "paper_url": "https://proceedings.mlr.press/v162/glanois22a.html",
+        "author_repository": "https://github.com/claireaoi/hierarchical-rule-induction",
+        "author_revision": "1a3a0465a5a5305ad8fec958901710dc6ead76e4",
+        "author_task": "Relatedness",
+        "method": "LLM_CE_adaptation_not_HRI_optimizer",
+        "paper_max_depth": 4,
+        "paper_num_runs": 10,
+        "oracle_policy": "finite_Horn_ranked_smt_v1",
+        "oracle_backend": "cvc5_python_api",
+        "oracle_contexts": [
+            "train",
+            "eval"
+        ],
+        "oracle_semantics": "finite_least_fixed_point",
+        "oracle_timeout_ms_per_check": 10000,
+        "oracle_wall_seconds": 30,
+        "setting": "relatedness_scaleup",
+        "train_num_constants": 20,
+        "eval_num_constants": 24,
+        "train_examples": 400,
+        "eval_examples": 576,
+        "target_arity": 2,
+        "train_inference_steps": null,
+        "eval_inference_steps": null,
+        "sample_schedule": "shared_regex_geometric_scaling",
+        "default_start_size": 3,
+        "default_ce_start_size": 3,
+        "clean_labels": true,
+        "hypothesis": "positive_function_free_unary_binary_Horn",
+        "data_sampling": "pinned_author_generator_seeded_scaleup",
+        "hierarchy_bias": "HRI_R_star_layer_parameterization_not_enforced",
+        "paper_optimizer_reproduced": false,
+        "inference": "synchronous_boolean_least_fixed_point",
+        "parser_resource_limits": {
+            "max_clauses": 32,
+            "max_invented_predicates": 12
+        },
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "relatedness",
+            "tier": "L3",
+            "level": 3,
+            "levels": 3,
+            "axis": "relational_structure_and_recursive_construction",
+            "proxy": true,
+            "features": {
+                "annotation": "manual_a_priori"
+            }
+        },
+        "TrainingPoolSize": 400,
+        "ScheduledTrainingBudget": 400,
+        "EvaluationPoolSize": 576,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            3,
+            5,
+            9,
+            15,
+            26,
+            45,
+            78,
+            135,
+            232,
+            400
+        ]
+    }
+}

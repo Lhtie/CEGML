@@ -1,0 +1,354 @@
+{
+    "task_type": "list_functions",
+    "benchmark_id": "c233",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [0, 8, 3, 9, 9, 0, 9, 8]\nOutput: [2, 2, 1, 3]\nInput: [0, 5, 2, 9, 10, 0, 1, 10]\nOutput: [2, 1, 1, 1, 2, 1]\nInput: [7, 9, 3, 8, 3, 3, 0, 9, 6]\nOutput: [1, 2, 3, 1, 1, 1]\nInput: [9, 9, 8, 5, 4, 4, 2]\nOutput: [2, 1, 1, 2, 1]\nInput: [8, 4, 4, 3, 1, 0, 8, 8, 3]\nOutput: [3, 2, 2, 1, 1]\nInput: [0, 3, 1, 3, 0, 2, 1, 10]\nOutput: [2, 2, 2, 1, 1]\nInput: [7, 6, 8, 2, 8]\nOutput: [1, 1, 2, 1]\nInput: [10, 4, 10, 4, 8, 4, 2]\nOutput: [2, 3, 1, 1]\nInput: [4, 6, 4, 7, 2]\nOutput: [2, 1, 1, 1]\nInput: [3, 6, 4, 8, 3, 6]\nOutput: [2, 2, 1, 1]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of integers, output list of integers, shorter length. Possibly output is counts of runs? Or frequencies of something? Let's compute.\n\nFirst example:\nInput: [0,8,3,9,9,0,9,8]\nOutput: [2,2,1,3]\nWhat could be? Maybe compress consecutive equal numbers? Input runs: 0 (len1),8(1),3(1),9,9 (len2),0(1),9(1),8(1). That's lengths: [1,1,1,2,1,1,1]. Not match.\n\nMaybe output is counts of each distinct number in order of first appearance? Distinct numbers in order: 0,8,3,9. Their counts: 0 appears 2 times, 8 appears 2 times, 3 appears 1, 9 appears 3. Output matches [2,2,1,3]. Yes! So rule: For each distinct integer in the order they first appear in the list, output its total count.\n\nCheck second example:\nInput: [0,5,2,9,10,0,1,10]\nDistinct order: 0,5,2,9,10,1. Counts: 0 appears 2,5 appears1,2 appears1,9 appears1,10 appears2,1 appears1. Output: [2,1,1,1,2,1] matches.\n\nThird:\nInput: [7,9,3,8,3,3,0,9,6]\nDistinct order: 7,9,3,8,0,6. Wait 9 appears again later but already counted. So counts: 7:1,9:2 (positions 2 and 8),3:3 (positions 3,5,6),8:1,0:1,6:1. Output: [1,2,3,1,1,1] matches.\n\nFourth:\n[9,9,8,5,4,4,2]\nDistinct order: 9,8,5,4,2. Counts: 9 appears2,8:1,5:1,4:2,2:1 => [2,1,1,2,1] matches.\n\nFifth:\n[8,4,4,3,1,0,8,8,3]\nDistinct order: 8,4,3,1,0. Wait 8 appears again later but already counted. So counts: 8 appears 3 (positions 1,7,8), 4 appears2, 3 appears2 (positions 4 and 9), 1 appears1,0 appears1 => [3,2,2,1,1] matches.\n\nSixth:\n[0,3,1,3,0,2,1,10]\nDistinct order: 0,3,1,2,10. Counts: 0 appears2,3 appears2,1 appears2,2 appears1,10 appears1 => [2,2,2,1,1] matches.\n\nSeventh:\n[7,6,8,2,8]\nDistinct order: 7,6,8,2. Counts: 7:1,6:1,8:2,2:1 => [1,1,2,1] matches.\n\nEighth:\n[10,4,10,4,8,4,2]\nDistinct order: 10,4,8,2. Counts: 10 appears2,4 appears3,8 appears1,2 appears1 => [2,3,1,1] matches.\n\nNinth:\n[4,6,4,7,2]\nDistinct order: 4,6,7,2. Counts: 4 appears2,6:1,7:1,2:1 => [2,1,1,1] matches.\n\nTenth:\n[3,6,4,8,3,6]\nDistinct order: 3,6,4,8. Counts: 3 appears2,6 appears2,4:1,8:1 => [2,2,1,1] matches.\n\nThus rule is clear: output list of frequencies of each distinct element in order of first appearance.\n\nImplement function fn(x) that returns list of counts.\n\nImplementation: Use OrderedDict or dict preserving order (Python 3.7+ dict preserves insertion order). Iterate through x, count frequencies, also maintain order list.\n\nSimpler: Use collections.Counter after counting, but need order. So we can iterate through x, if not seen, add to order list. Then after counting, produce [counts[val] for val in order].\n\nComplexities fine.\n\nEdge cases: empty list? Not given but we can return [].\n\nWrite function.\n\nNow produce answer with reasoning and ans tags.\n\nassistantfinal<reasoning>\nThe output list contains, for each distinct integer in the input list, the total number of times that integer occurs.  \nThe integers are considered in the order of their **first appearance** in the input.  \nThus the task is to count frequencies while preserving the insertion order of the distinct values.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    # Preserve the order in which distinct values first appear\n    order = []\n    counts = {}\n    for v in x:\n        if v not in counts:\n            order.append(v)\n            counts[v] = 1\n        else:\n            counts[v] += 1\n    # Build the result list following the recorded order\n    return [counts[v] for v in order]\n```\n</ans>",
+                "Prediction": "def fn(x):\n    # Preserve the order in which distinct values first appear\n    order = []\n    counts = {}\n    for v in x:\n        if v not in counts:\n            order.append(v)\n            counts[v] = 1\n        else:\n            counts[v] += 1\n    # Build the result list following the recorded order\n    return [counts[v] for v in order]",
+                "Reasoning": "The output list contains, for each distinct integer in the input list, the total number of times that integer occurs.  \nThe integers are considered in the order of their **first appearance** in the input.  \nThus the task is to count frequencies while preserving the insertion order of the distinct values.",
+                "TokenUsage": {
+                    "InputTokens": 566,
+                    "OutputTokens": 1208,
+                    "TotalTokens": 1774,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 566,
+                    "KnownOutputTokens": 1208,
+                    "Calls": [
+                        {
+                            "InputTokens": 566,
+                            "OutputTokens": 1208,
+                            "TotalTokens": 1774,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "policy": "bounded_search_no_counterexample_v1",
+                    "guarantee": "heuristic_not_global_proof",
+                    "symbolic_status": "unsupported",
+                    "symbolic_domain": {
+                        "length_min": 3,
+                        "length_max": 8,
+                        "element_min": 0,
+                        "element_max": 100
+                    },
+                    "concrete_examples_checked": 532,
+                    "concrete_disagreements": 0,
+                    "symbolic_error": null
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 10,
+                    "correct": 10,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 10,
+                "CurrentGuess": "def fn(x):\n    # Preserve the order in which distinct values first appear\n    order = []\n    counts = {}\n    for v in x:\n        if v not in counts:\n            order.append(v)\n            counts[v] = 1\n        else:\n            counts[v] += 1\n    # Build the result list following the recorded order\n    return [counts[v] for v in order]",
+                "CurrentGuessReasoning": "The output list contains, for each distinct integer in the input list, the total number of times that integer occurs.  \nThe integers are considered in the order of their **first appearance** in the input.  \nThus the task is to count frequencies while preserving the insertion order of the distinct values.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [0, 8, 3, 9, 9, 0, 9, 8]\nOutput: [2, 2, 1, 3]\nInput: [0, 5, 2, 9, 10, 0, 1, 10]\nOutput: [2, 1, 1, 1, 2, 1]\nInput: [7, 9, 3, 8, 3, 3, 0, 9, 6]\nOutput: [1, 2, 3, 1, 1, 1]\nInput: [9, 9, 8, 5, 4, 4, 2]\nOutput: [2, 1, 1, 2, 1]\nInput: [8, 4, 4, 3, 1, 0, 8, 8, 3]\nOutput: [3, 2, 2, 1, 1]\nInput: [0, 3, 1, 3, 0, 2, 1, 10]\nOutput: [2, 2, 2, 1, 1]\nInput: [7, 6, 8, 2, 8]\nOutput: [1, 1, 2, 1]\nInput: [10, 4, 10, 4, 8, 4, 2]\nOutput: [2, 3, 1, 1]\nInput: [4, 6, 4, 7, 2]\nOutput: [2, 1, 1, 1]\nInput: [3, 6, 4, 8, 3, 6]\nOutput: [2, 2, 1, 1]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of integers, output list of integers, shorter length. Possibly output is counts of runs? Or frequencies of something? Let's compute.\n\nFirst example:\nInput: [0,8,3,9,9,0,9,8]\nOutput: [2,2,1,3]\nWhat could be? Maybe compress consecutive equal numbers? Input runs: 0 (len1),8(1),3(1),9,9 (len2),0(1),9(1),8(1). That's lengths: [1,1,1,2,1,1,1]. Not match.\n\nMaybe output is counts of each distinct number in order of first appearance? Distinct numbers in order: 0,8,3,9. Their counts: 0 appears 2 times, 8 appears 2 times, 3 appears 1, 9 appears 3. Output matches [2,2,1,3]. Yes! So rule: For each distinct integer in the order they first appear in the list, output its total count.\n\nCheck second example:\nInput: [0,5,2,9,10,0,1,10]\nDistinct order: 0,5,2,9,10,1. Counts: 0 appears 2,5 appears1,2 appears1,9 appears1,10 appears2,1 appears1. Output: [2,1,1,1,2,1] matches.\n\nThird:\nInput: [7,9,3,8,3,3,0,9,6]\nDistinct order: 7,9,3,8,0,6. Wait 9 appears again later but already counted. So counts: 7:1,9:2 (positions 2 and 8),3:3 (positions 3,5,6),8:1,0:1,6:1. Output: [1,2,3,1,1,1] matches.\n\nFourth:\n[9,9,8,5,4,4,2]\nDistinct order: 9,8,5,4,2. Counts: 9 appears2,8:1,5:1,4:2,2:1 => [2,1,1,2,1] matches.\n\nFifth:\n[8,4,4,3,1,0,8,8,3]\nDistinct order: 8,4,3,1,0. Wait 8 appears again later but already counted. So counts: 8 appears 3 (positions 1,7,8), 4 appears2, 3 appears2 (positions 4 and 9), 1 appears1,0 appears1 => [3,2,2,1,1] matches.\n\nSixth:\n[0,3,1,3,0,2,1,10]\nDistinct order: 0,3,1,2,10. Counts: 0 appears2,3 appears2,1 appears2,2 appears1,10 appears1 => [2,2,2,1,1] matches.\n\nSeventh:\n[7,6,8,2,8]\nDistinct order: 7,6,8,2. Counts: 7:1,6:1,8:2,2:1 => [1,1,2,1] matches.\n\nEighth:\n[10,4,10,4,8,4,2]\nDistinct order: 10,4,8,2. Counts: 10 appears2,4 appears3,8 appears1,2 appears1 => [2,3,1,1] matches.\n\nNinth:\n[4,6,4,7,2]\nDistinct order: 4,6,7,2. Counts: 4 appears2,6:1,7:1,2:1 => [2,1,1,1] matches.\n\nTenth:\n[3,6,4,8,3,6]\nDistinct order: 3,6,4,8. Counts: 3 appears2,6 appears2,4:1,8:1 => [2,2,1,1] matches.\n\nThus rule is clear: output list of frequencies of each distinct element in order of first appearance.\n\nImplement function fn(x) that returns list of counts.\n\nImplementation: Use OrderedDict or dict preserving order (Python 3.7+ dict preserves insertion order). Iterate through x, count frequencies, also maintain order list.\n\nSimpler: Use collections.Counter after counting, but need order. So we can iterate through x, if not seen, add to order list. Then after counting, produce [counts[val] for val in order].\n\nComplexities fine.\n\nEdge cases: empty list? Not given but we can return [].\n\nWrite function.\n\nNow produce answer with reasoning and ans tags.\n\nassistantfinal<reasoning>\nThe output list contains, for each distinct integer in the input list, the total number of times that integer occurs.  \nThe integers are considered in the order of their **first appearance** in the input.  \nThus the task is to count frequencies while preserving the insertion order of the distinct values.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    # Preserve the order in which distinct values first appear\n    order = []\n    counts = {}\n    for v in x:\n        if v not in counts:\n            order.append(v)\n            counts[v] = 1\n        else:\n            counts[v] += 1\n    # Build the result list following the recorded order\n    return [counts[v] for v in order]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    # Preserve the order in which distinct values first appear\n    order = []\n    counts = {}\n    for v in x:\n        if v not in counts:\n            order.append(v)\n            counts[v] = 1\n        else:\n            counts[v] += 1\n    # Build the result list following the recorded order\n    return [counts[v] for v in order]",
+                        "Reasoning": "The output list contains, for each distinct integer in the input list, the total number of times that integer occurs.  \nThe integers are considered in the order of their **first appearance** in the input.  \nThus the task is to count frequencies while preserving the insertion order of the distinct values.",
+                        "TokenUsage": {
+                            "InputTokens": 566,
+                            "OutputTokens": 1208,
+                            "TotalTokens": 1774,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "policy": "bounded_search_no_counterexample_v1",
+                            "guarantee": "heuristic_not_global_proof",
+                            "symbolic_status": "unsupported",
+                            "symbolic_domain": {
+                                "length_min": 3,
+                                "length_max": 8,
+                                "element_min": 0,
+                                "element_max": 100
+                            },
+                            "concrete_examples_checked": 532,
+                            "concrete_disagreements": 0,
+                            "symbolic_error": null
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 10,
+                            "correct": 10,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true
+                        }
+                    }
+                ],
+                "InputTokens": 566,
+                "OutputTokens": 1208,
+                "Counterexamples": [
+                    [
+                        [
+                            0,
+                            8,
+                            3,
+                            9,
+                            9,
+                            0,
+                            9,
+                            8
+                        ],
+                        [
+                            2,
+                            2,
+                            1,
+                            3
+                        ]
+                    ],
+                    [
+                        [
+                            0,
+                            5,
+                            2,
+                            9,
+                            10,
+                            0,
+                            1,
+                            10
+                        ],
+                        [
+                            2,
+                            1,
+                            1,
+                            1,
+                            2,
+                            1
+                        ]
+                    ],
+                    [
+                        [
+                            7,
+                            9,
+                            3,
+                            8,
+                            3,
+                            3,
+                            0,
+                            9,
+                            6
+                        ],
+                        [
+                            1,
+                            2,
+                            3,
+                            1,
+                            1,
+                            1
+                        ]
+                    ],
+                    [
+                        [
+                            9,
+                            9,
+                            8,
+                            5,
+                            4,
+                            4,
+                            2
+                        ],
+                        [
+                            2,
+                            1,
+                            1,
+                            2,
+                            1
+                        ]
+                    ],
+                    [
+                        [
+                            8,
+                            4,
+                            4,
+                            3,
+                            1,
+                            0,
+                            8,
+                            8,
+                            3
+                        ],
+                        [
+                            3,
+                            2,
+                            2,
+                            1,
+                            1
+                        ]
+                    ],
+                    [
+                        [
+                            0,
+                            3,
+                            1,
+                            3,
+                            0,
+                            2,
+                            1,
+                            10
+                        ],
+                        [
+                            2,
+                            2,
+                            2,
+                            1,
+                            1
+                        ]
+                    ],
+                    [
+                        [
+                            7,
+                            6,
+                            8,
+                            2,
+                            8
+                        ],
+                        [
+                            1,
+                            1,
+                            2,
+                            1
+                        ]
+                    ],
+                    [
+                        [
+                            10,
+                            4,
+                            10,
+                            4,
+                            8,
+                            4,
+                            2
+                        ],
+                        [
+                            2,
+                            3,
+                            1,
+                            1
+                        ]
+                    ],
+                    [
+                        [
+                            4,
+                            6,
+                            4,
+                            7,
+                            2
+                        ],
+                        [
+                            2,
+                            1,
+                            1,
+                            1
+                        ]
+                    ],
+                    [
+                        [
+                            3,
+                            6,
+                            4,
+                            8,
+                            3,
+                            6
+                        ],
+                        [
+                            2,
+                            2,
+                            1,
+                            1
+                        ]
+                    ]
+                ],
+                "TrainingExampleSource": "initial",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of integers, output list of integers, shorter length. Possibly output is counts of runs? Or frequencies of something? Let's compute.\n\nFirst example:\nInput: [0,8,3,9,9,0,9,8]\nOutput: [2,2,1,3]\nWhat could be? Maybe compress consecutive equal numbers? Input runs: 0 (len1),8(1),3(1),9,9 (len2),0(1),9(1),8(1). That's lengths: [1,1,1,2,1,1,1]. Not match.\n\nMaybe output is counts of each distinct number in order of first appearance? Distinct numbers in order: 0,8,3,9. Their counts: 0 appears 2 times, 8 appears 2 times, 3 appears 1, 9 appears 3. Output matches [2,2,1,3]. Yes! So rule: For each distinct integer in the order they first appear in the list, output its total count.\n\nCheck second example:\nInput: [0,5,2,9,10,0,1,10]\nDistinct order: 0,5,2,9,10,1. Counts: 0 appears 2,5 appears1,2 appears1,9 appears1,10 appears2,1 appears1. Output: [2,1,1,1,2,1] matches.\n\nThird:\nInput: [7,9,3,8,3,3,0,9,6]\nDistinct order: 7,9,3,8,0,6. Wait 9 appears again later but already counted. So counts: 7:1,9:2 (positions 2 and 8),3:3 (positions 3,5,6),8:1,0:1,6:1. Output: [1,2,3,1,1,1] matches.\n\nFourth:\n[9,9,8,5,4,4,2]\nDistinct order: 9,8,5,4,2. Counts: 9 appears2,8:1,5:1,4:2,2:1 => [2,1,1,2,1] matches.\n\nFifth:\n[8,4,4,3,1,0,8,8,3]\nDistinct order: 8,4,3,1,0. Wait 8 appears again later but already counted. So counts: 8 appears 3 (positions 1,7,8), 4 appears2, 3 appears2 (positions 4 and 9), 1 appears1,0 appears1 => [3,2,2,1,1] matches.\n\nSixth:\n[0,3,1,3,0,2,1,10]\nDistinct order: 0,3,1,2,10. Counts: 0 appears2,3 appears2,1 appears2,2 appears1,10 appears1 => [2,2,2,1,1] matches.\n\nSeventh:\n[7,6,8,2,8]\nDistinct order: 7,6,8,2. Counts: 7:1,6:1,8:2,2:1 => [1,1,2,1] matches.\n\nEighth:\n[10,4,10,4,8,4,2]\nDistinct order: 10,4,8,2. Counts: 10 appears2,4 appears3,8 appears1,2 appears1 => [2,3,1,1] matches.\n\nNinth:\n[4,6,4,7,2]\nDistinct order: 4,6,7,2. Counts: 4 appears2,6:1,7:1,2:1 => [2,1,1,1] matches.\n\nTenth:\n[3,6,4,8,3,6]\nDistinct order: 3,6,4,8. Counts: 3 appears2,6 appears2,4:1,8:1 => [2,2,1,1] matches.\n\nThus rule is clear: output list of frequencies of each distinct element in order of first appearance.\n\nImplement function fn(x) that returns list of counts.\n\nImplementation: Use OrderedDict or dict preserving order (Python 3.7+ dict preserves insertion order). Iterate through x, count frequencies, also maintain order list.\n\nSimpler: Use collections.Counter after counting, but need order. So we can iterate through x, if not seen, add to order list. Then after counting, produce [counts[val] for val in order].\n\nComplexities fine.\n\nEdge cases: empty list? Not given but we can return [].\n\nWrite function.\n\nNow produce answer with reasoning and ans tags.\n\nassistantfinal<reasoning>\nThe output list contains, for each distinct integer in the input list, the total number of times that integer occurs.  \nThe integers are considered in the order of their **first appearance** in the input.  \nThus the task is to count frequencies while preserving the insertion order of the distinct values.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    # Preserve the order in which distinct values first appear\n    order = []\n    counts = {}\n    for v in x:\n        if v not in counts:\n            order.append(v)\n            counts[v] = 1\n        else:\n            counts[v] += 1\n    # Build the result list following the recorded order\n    return [counts[v] for v in order]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    # Preserve the order in which distinct values first appear\n    order = []\n    counts = {}\n    for v in x:\n        if v not in counts:\n            order.append(v)\n            counts[v] = 1\n        else:\n            counts[v] += 1\n    # Build the result list following the recorded order\n    return [counts[v] for v in order]",
+                        "Reasoning": "The output list contains, for each distinct integer in the input list, the total number of times that integer occurs.  \nThe integers are considered in the order of their **first appearance** in the input.  \nThus the task is to count frequencies while preserving the insertion order of the distinct values.",
+                        "TokenUsage": {
+                            "InputTokens": 566,
+                            "OutputTokens": 1208,
+                            "TotalTokens": 1774,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_sequence_or_bounded_Python",
+    "TaskSettings": {
+        "list_setting": "paper_clean",
+        "n_train": 10,
+        "n_test": 10,
+        "noise_ratio": 0.0,
+        "hypothesis": "Python_fn_x",
+        "python_syntax": "standard_Python",
+        "prompt_variant": "base_with_reasoning_and_ans",
+        "method": "shared_CE_pipeline_not_paper_SRR",
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "c233",
+            "tier": "L5",
+            "level": 5,
+            "levels": 5,
+            "axis": "reference_syntax_complexity",
+            "proxy": true,
+            "features": {
+                "nodes": 50,
+                "loops": 1,
+                "conditions": 1,
+                "calls": 3,
+                "subscripts": 0,
+                "comprehensions": 0,
+                "score": 71,
+                "population_rank": 217
+            }
+        },
+        "TrainingPoolSize": 10,
+        "ScheduledTrainingBudget": 10,
+        "EvaluationPoolSize": 10,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+        ]
+    }
+}

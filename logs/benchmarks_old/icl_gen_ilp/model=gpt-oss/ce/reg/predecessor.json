@@ -1,0 +1,268 @@
+{
+    "task_type": "ilp",
+    "benchmark_id": "predecessor",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nFor each input N, constants are 0..N-1. zero(0) holds; succ(i,j) holds exactly when j=i+1 and both are in the domain. Target arity: target/2. Training N=20; evaluation/CE N=24. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 20, \"atom\": \"target(19,18)\"} => true\n{\"num_constants\": 20, \"atom\": \"target(13,5)\"} => false\n{\"num_constants\": 20, \"atom\": \"target(15,14)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer target predicate from examples given background: zero(0) and succ(i,j) for i+1=j. So we have natural numbers 0..N-1 with successor relation.\n\nWe have three labeled examples: target(19,18) true, target(13,5) false, target(15,14) true.\n\nWe need to produce a Horn program (positive, function-free) that defines target/2 consistent with these examples, using background succ and zero. Likely target is something like \"x is successor of y\" i.e., succ(y,x) or succ(x,y)? Let's see: succ(i,j) holds when j = i+1. So succ(18,19) true. target(19,18) true: that matches succ(18,19) i.e., target(x,y) true when succ(y,x). So target(x,y) = succ(y,x). Check other true: target(15,14) true, succ(14,15) true. Good. False example: target(13,5) false, succ(5,13) false (since 5+1=6 not 13). So consistent.\n\nThus simplest rule: target(X,Y) :- succ(Y,X). That's one clause, uses only background succ.\n\nWe need to declare target arity? Not needed, just clause.\n\nConstraints: each clause has one head and one or two body atoms, at most three distinct variables. This clause has head target(X,Y) and body succ(Y,X). That's fine.\n\nWe may need to include background facts zero/1 and succ/2? Not needed in program.\n\nThus answer: target(X,Y) :- succ(Y,X).\n\nWe need to output inside <ans> block.\n\nAlso provide concise reasoning in <reasoning>.\n\nLet's craft.\n\nassistantfinal<reasoning>\nThe only background relation that orders the constants is `succ(i,j)` which holds exactly when\u202fj\u202f=\u202fi+1.  \nThe positive examples are `target(19,18)` and `target(15,14)`. In both cases the second argument is the predecessor of the first, i.e. `succ(18,19)` and `succ(14,15)` are true.  \nThe negative example `target(13,5)` does not satisfy this pattern because `succ(5,13)` is false.  \nHence the target predicate is precisely \u201cthe first argument is the successor of the second\u201d. This is captured by a single Horn clause:\n\n```\ntarget(X,Y) :- succ(Y,X).\n```\n\nThe clause respects all syntactic limits (one head, one body atom, two variables) and correctly classifies the given examples.\n</reasoning>\n\n<ans>\ntarget(X,Y) :- succ(Y,X).\n</ans>",
+                "Prediction": "target(X,Y) :- succ(Y,X).",
+                "Reasoning": "The only background relation that orders the constants is `succ(i,j)` which holds exactly when\u202fj\u202f=\u202fi+1.  \nThe positive examples are `target(19,18)` and `target(15,14)`. In both cases the second argument is the predecessor of the first, i.e. `succ(18,19)` and `succ(14,15)` are true.  \nThe negative example `target(13,5)` does not satisfy this pattern because `succ(5,13)` is false.  \nHence the target predicate is precisely \u201cthe first argument is the successor of the second\u201d. This is captured by a single Horn clause:\n\n```\ntarget(X,Y) :- succ(Y,X).\n```\n\nThe clause respects all syntactic limits (one head, one body atom, two variables) and correctly classifies the given examples.",
+                "TokenUsage": {
+                    "InputTokens": 512,
+                    "OutputTokens": 579,
+                    "TotalTokens": 1091,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 512,
+                    "KnownOutputTokens": 579,
+                    "Calls": [
+                        {
+                            "InputTokens": 512,
+                            "OutputTokens": 579,
+                            "TotalTokens": 1091,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "backend": "cvc5_python_api",
+                    "policy": "finite_Horn_ranked_smt_v1",
+                    "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                    "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                    "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                    "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                    "unbounded_rule_equivalence_proved": false,
+                    "contexts": [
+                        {
+                            "split": "train",
+                            "num_constants": 20,
+                            "target_atoms_checked": 400,
+                            "ground_atoms": 400,
+                            "encoded_atoms": 400,
+                            "ground_supports": 19
+                        },
+                        {
+                            "split": "eval",
+                            "num_constants": 24,
+                            "target_atoms_checked": 576,
+                            "ground_atoms": 576,
+                            "encoded_atoms": 576,
+                            "ground_supports": 23
+                        }
+                    ],
+                    "timeout_ms_per_check": 10000,
+                    "wall_seconds": 30,
+                    "max_work": 10000000,
+                    "max_facts_and_supports": 300000,
+                    "queries": 1,
+                    "complete": true,
+                    "fallback": null,
+                    "status": "finite_unsat",
+                    "elapsed_seconds": 0.057102
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 576,
+                    "correct": 576,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true,
+                    "mse": 0.0,
+                    "paper_success_threshold": 0.0001,
+                    "paper_symbolic_success": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 3,
+                "CurrentGuess": "target(X,Y) :- succ(Y,X).",
+                "CurrentGuessReasoning": "The only background relation that orders the constants is `succ(i,j)` which holds exactly when\u202fj\u202f=\u202fi+1.  \nThe positive examples are `target(19,18)` and `target(15,14)`. In both cases the second argument is the predecessor of the first, i.e. `succ(18,19)` and `succ(14,15)` are true.  \nThe negative example `target(13,5)` does not satisfy this pattern because `succ(5,13)` is false.  \nHence the target predicate is precisely \u201cthe first argument is the successor of the second\u201d. This is captured by a single Horn clause:\n\n```\ntarget(X,Y) :- succ(Y,X).\n```\n\nThe clause respects all syntactic limits (one head, one body atom, two variables) and correctly classifies the given examples.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nFor each input N, constants are 0..N-1. zero(0) holds; succ(i,j) holds exactly when j=i+1 and both are in the domain. Target arity: target/2. Training N=20; evaluation/CE N=24. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 20, \"atom\": \"target(19,18)\"} => true\n{\"num_constants\": 20, \"atom\": \"target(13,5)\"} => false\n{\"num_constants\": 20, \"atom\": \"target(15,14)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer target predicate from examples given background: zero(0) and succ(i,j) for i+1=j. So we have natural numbers 0..N-1 with successor relation.\n\nWe have three labeled examples: target(19,18) true, target(13,5) false, target(15,14) true.\n\nWe need to produce a Horn program (positive, function-free) that defines target/2 consistent with these examples, using background succ and zero. Likely target is something like \"x is successor of y\" i.e., succ(y,x) or succ(x,y)? Let's see: succ(i,j) holds when j = i+1. So succ(18,19) true. target(19,18) true: that matches succ(18,19) i.e., target(x,y) true when succ(y,x). So target(x,y) = succ(y,x). Check other true: target(15,14) true, succ(14,15) true. Good. False example: target(13,5) false, succ(5,13) false (since 5+1=6 not 13). So consistent.\n\nThus simplest rule: target(X,Y) :- succ(Y,X). That's one clause, uses only background succ.\n\nWe need to declare target arity? Not needed, just clause.\n\nConstraints: each clause has one head and one or two body atoms, at most three distinct variables. This clause has head target(X,Y) and body succ(Y,X). That's fine.\n\nWe may need to include background facts zero/1 and succ/2? Not needed in program.\n\nThus answer: target(X,Y) :- succ(Y,X).\n\nWe need to output inside <ans> block.\n\nAlso provide concise reasoning in <reasoning>.\n\nLet's craft.\n\nassistantfinal<reasoning>\nThe only background relation that orders the constants is `succ(i,j)` which holds exactly when\u202fj\u202f=\u202fi+1.  \nThe positive examples are `target(19,18)` and `target(15,14)`. In both cases the second argument is the predecessor of the first, i.e. `succ(18,19)` and `succ(14,15)` are true.  \nThe negative example `target(13,5)` does not satisfy this pattern because `succ(5,13)` is false.  \nHence the target predicate is precisely \u201cthe first argument is the successor of the second\u201d. This is captured by a single Horn clause:\n\n```\ntarget(X,Y) :- succ(Y,X).\n```\n\nThe clause respects all syntactic limits (one head, one body atom, two variables) and correctly classifies the given examples.\n</reasoning>\n\n<ans>\ntarget(X,Y) :- succ(Y,X).\n</ans>",
+                        "Prediction": "target(X,Y) :- succ(Y,X).",
+                        "Reasoning": "The only background relation that orders the constants is `succ(i,j)` which holds exactly when\u202fj\u202f=\u202fi+1.  \nThe positive examples are `target(19,18)` and `target(15,14)`. In both cases the second argument is the predecessor of the first, i.e. `succ(18,19)` and `succ(14,15)` are true.  \nThe negative example `target(13,5)` does not satisfy this pattern because `succ(5,13)` is false.  \nHence the target predicate is precisely \u201cthe first argument is the successor of the second\u201d. This is captured by a single Horn clause:\n\n```\ntarget(X,Y) :- succ(Y,X).\n```\n\nThe clause respects all syntactic limits (one head, one body atom, two variables) and correctly classifies the given examples.",
+                        "TokenUsage": {
+                            "InputTokens": 512,
+                            "OutputTokens": 579,
+                            "TotalTokens": 1091,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "backend": "cvc5_python_api",
+                            "policy": "finite_Horn_ranked_smt_v1",
+                            "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                            "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                            "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                            "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                            "unbounded_rule_equivalence_proved": false,
+                            "contexts": [
+                                {
+                                    "split": "train",
+                                    "num_constants": 20,
+                                    "target_atoms_checked": 400,
+                                    "ground_atoms": 400,
+                                    "encoded_atoms": 400,
+                                    "ground_supports": 19
+                                },
+                                {
+                                    "split": "eval",
+                                    "num_constants": 24,
+                                    "target_atoms_checked": 576,
+                                    "ground_atoms": 576,
+                                    "encoded_atoms": 576,
+                                    "ground_supports": 23
+                                }
+                            ],
+                            "timeout_ms_per_check": 10000,
+                            "wall_seconds": 30,
+                            "max_work": 10000000,
+                            "max_facts_and_supports": 300000,
+                            "queries": 1,
+                            "complete": true,
+                            "fallback": null,
+                            "status": "finite_unsat",
+                            "elapsed_seconds": 0.057102
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 576,
+                            "correct": 576,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true,
+                            "mse": 0.0,
+                            "paper_success_threshold": 0.0001,
+                            "paper_symbolic_success": true
+                        }
+                    }
+                ],
+                "InputTokens": 512,
+                "OutputTokens": 579,
+                "Counterexamples": [
+                    [
+                        {
+                            "num_constants": 20,
+                            "atom": "target(19,18)"
+                        },
+                        true
+                    ],
+                    [
+                        {
+                            "num_constants": 20,
+                            "atom": "target(13,5)"
+                        },
+                        false
+                    ],
+                    [
+                        {
+                            "num_constants": 20,
+                            "atom": "target(15,14)"
+                        },
+                        true
+                    ]
+                ],
+                "TrainingExampleSource": "initial",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer target predicate from examples given background: zero(0) and succ(i,j) for i+1=j. So we have natural numbers 0..N-1 with successor relation.\n\nWe have three labeled examples: target(19,18) true, target(13,5) false, target(15,14) true.\n\nWe need to produce a Horn program (positive, function-free) that defines target/2 consistent with these examples, using background succ and zero. Likely target is something like \"x is successor of y\" i.e., succ(y,x) or succ(x,y)? Let's see: succ(i,j) holds when j = i+1. So succ(18,19) true. target(19,18) true: that matches succ(18,19) i.e., target(x,y) true when succ(y,x). So target(x,y) = succ(y,x). Check other true: target(15,14) true, succ(14,15) true. Good. False example: target(13,5) false, succ(5,13) false (since 5+1=6 not 13). So consistent.\n\nThus simplest rule: target(X,Y) :- succ(Y,X). That's one clause, uses only background succ.\n\nWe need to declare target arity? Not needed, just clause.\n\nConstraints: each clause has one head and one or two body atoms, at most three distinct variables. This clause has head target(X,Y) and body succ(Y,X). That's fine.\n\nWe may need to include background facts zero/1 and succ/2? Not needed in program.\n\nThus answer: target(X,Y) :- succ(Y,X).\n\nWe need to output inside <ans> block.\n\nAlso provide concise reasoning in <reasoning>.\n\nLet's craft.\n\nassistantfinal<reasoning>\nThe only background relation that orders the constants is `succ(i,j)` which holds exactly when\u202fj\u202f=\u202fi+1.  \nThe positive examples are `target(19,18)` and `target(15,14)`. In both cases the second argument is the predecessor of the first, i.e. `succ(18,19)` and `succ(14,15)` are true.  \nThe negative example `target(13,5)` does not satisfy this pattern because `succ(5,13)` is false.  \nHence the target predicate is precisely \u201cthe first argument is the successor of the second\u201d. This is captured by a single Horn clause:\n\n```\ntarget(X,Y) :- succ(Y,X).\n```\n\nThe clause respects all syntactic limits (one head, one body atom, two variables) and correctly classifies the given examples.\n</reasoning>\n\n<ans>\ntarget(X,Y) :- succ(Y,X).\n</ans>",
+                        "Prediction": "target(X,Y) :- succ(Y,X).",
+                        "Reasoning": "The only background relation that orders the constants is `succ(i,j)` which holds exactly when\u202fj\u202f=\u202fi+1.  \nThe positive examples are `target(19,18)` and `target(15,14)`. In both cases the second argument is the predecessor of the first, i.e. `succ(18,19)` and `succ(14,15)` are true.  \nThe negative example `target(13,5)` does not satisfy this pattern because `succ(5,13)` is false.  \nHence the target predicate is precisely \u201cthe first argument is the successor of the second\u201d. This is captured by a single Horn clause:\n\n```\ntarget(X,Y) :- succ(Y,X).\n```\n\nThe clause respects all syntactic limits (one head, one body atom, two variables) and correctly classifies the given examples.",
+                        "TokenUsage": {
+                            "InputTokens": 512,
+                            "OutputTokens": 579,
+                            "TotalTokens": 1091,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_finite_Horn_least_fixed_point",
+    "TaskSettings": {
+        "paper_url": "https://proceedings.mlr.press/v162/glanois22a.html",
+        "author_repository": "https://github.com/claireaoi/hierarchical-rule-induction",
+        "author_revision": "1a3a0465a5a5305ad8fec958901710dc6ead76e4",
+        "author_task": "Predecessor",
+        "method": "LLM_CE_adaptation_not_HRI_optimizer",
+        "paper_max_depth": 4,
+        "paper_num_runs": 10,
+        "oracle_policy": "finite_Horn_ranked_smt_v1",
+        "oracle_backend": "cvc5_python_api",
+        "oracle_contexts": [
+            "train",
+            "eval"
+        ],
+        "oracle_semantics": "finite_least_fixed_point",
+        "oracle_timeout_ms_per_check": 10000,
+        "oracle_wall_seconds": 30,
+        "setting": "predecessor_scaleup",
+        "train_num_constants": 20,
+        "eval_num_constants": 24,
+        "train_examples": 400,
+        "eval_examples": 576,
+        "target_arity": 2,
+        "train_inference_steps": null,
+        "eval_inference_steps": null,
+        "sample_schedule": "shared_regex_geometric_scaling",
+        "default_start_size": 3,
+        "default_ce_start_size": 3,
+        "clean_labels": true,
+        "hypothesis": "positive_function_free_unary_binary_Horn",
+        "data_sampling": "seeded_sparse_scaleup_adaptation_not_author_random_sampler",
+        "hierarchy_bias": "HRI_R_star_layer_parameterization_not_enforced",
+        "paper_optimizer_reproduced": false,
+        "inference": "synchronous_boolean_least_fixed_point",
+        "parser_resource_limits": {
+            "max_clauses": 32,
+            "max_invented_predicates": 12
+        },
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "predecessor",
+            "tier": "L1",
+            "level": 1,
+            "levels": 3,
+            "axis": "relational_structure_and_recursive_construction",
+            "proxy": true,
+            "features": {
+                "annotation": "manual_a_priori"
+            }
+        },
+        "TrainingPoolSize": 400,
+        "ScheduledTrainingBudget": 400,
+        "EvaluationPoolSize": 576,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            3,
+            5,
+            9,
+            15,
+            26,
+            45,
+            78,
+            135,
+            232,
+            400
+        ]
+    }
+}

@@ -1,0 +1,174 @@
+{
+    "task_type": "list_functions",
+    "benchmark_id": "c236",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\nInput: [71, 51, 87, 75, 94, 46, 48, 32, 83, 76]\nOutput: [47, 23, 24, 16, 38]\nInput: [20, 2, 51, 25, 21, 68, 51, 93, 63]\nOutput: [10, 1, 34]\nInput: [32, 35, 24, 22, 54, 84, 58, 81, 33, 25]\nOutput: [16, 12, 11, 27, 42, 29]\nInput: [20, 60, 63, 89, 71, 99, 7, 48, 17, 29]\nOutput: [10, 30, 24]\nInput: [13, 93, 35, 44, 29, 84, 67, 66, 55]\nOutput: [22, 42, 33]\nInput: [89, 59, 96, 6, 26, 26, 96]\nOutput: [48, 3, 13, 13, 48]\nInput: [17, 6, 50, 60, 89, 38]\nOutput: [3, 25, 30, 19]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of ints, output list of ints (different length). Need to find transformation.\n\nLook at first example:\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\n\nWhat could be? Maybe output are differences between consecutive numbers? Let's compute differences: 33-10=23, 10-76=-66, etc not match.\n\nMaybe output are numbers that appear in both input and some other list? Not.\n\nMaybe output are numbers that are sums of pairs? Let's see: 33+10=43 not 5. 33-10=23.\n\nMaybe output are numbers that are the result of some operation like (x % something) or (x // something). Let's compute each input mod something? Output length 5 vs input length 10. Could be selecting every other element after transformation.\n\nCheck mapping: Input length 10, output length 5 maybe each output corresponds to pair of input numbers (e.g., sum of two numbers, difference, etc). Let's pair consecutive pairs: (33,10) -> maybe 33-10=23 not 5. 33+10=43 not 5. 33 xor 10 = 43? Actually 33 xor 10 = 43. Not 5. 33 & 10 = 0b100001 & 0b001010 = 0b0? 0? Not 5. 33 | 10 = 43. Not 5.\n\nMaybe output is absolute difference of each pair: |33-10|=23 not 5. |76-72|=4 not 38. So not.\n\nMaybe output is sum of digits? 33 sum digits=6, 10 sum=1, maybe combine? Not.\n\nLet's examine second example:\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\n\nInput length 6, output length 4. Could be something like take every other element after some transformation: maybe output are floor division by 2? 0/2=0 matches first output 0. 60/2=30 matches second output 30. 98/2=49 matches third output 49. 62/2=31 matches fourth output 31. Then remaining inputs 57,13 are ignored. So rule could be: output = each element of input divided by 2, but only for the first N-2? Wait first example: dividing each by 2: 33/2=16.5 not integer. But maybe integer division floor? 33//2=16 not 5. So not.\n\nBut second example matches exactly integer division by 2 for first four elements. Let's test third example:\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\nIf we take first two elements divided by 2: 72//2=36 matches first output 36. 61//2=30 not 37. So not.\n\nMaybe output are results of (x // 2) for elements that are even? Let's see: In second example, all first four are even (0,60,98,62) produce half. The odd ones (57,13) omitted. So rule: output list contains half of each even number in input, preserving order, ignoring odds. Let's test with first example: Input even numbers: 10,76,72,26,38? Actually 38 not present. Let's list evens: 10,76,72,26,?? 53 odd, 39 odd, 87 odd, 78 even. So evens: 10,76,72,26,78. Half of each: 5,38,36,13,39. Output: [5,38,36,13,39] matches exactly! Great.\n\nSecond example: evens: 0,60,98,62 (57 odd,13 odd). Half: 0,30,49,31 matches output.\n\nThird example: Input: [72,61,95,59,97,47,74] evens: 72,74. Half: 36,37 matches output! Yes.\n\nFourth example: Input: [71,51,87,75,94,46,48,32,83,76] evens: 94,46,48,32,76. Half: 47,23,24,16,38 matches output. Yes.\n\nFifth: Input: [20,2,51,25,21,68,51,93,63] evens: 20,2,68. Half: 10,1,34 matches output.\n\nSixth: Input: [32,35,24,22,54,84,58,81,33,25] evens: 32,24,22,54,84,58. Half: 16,12,11,27,42,29 matches output.\n\nSeventh: Input: [20,60,63,89,71,99,7,48,17,29] evens: 20,60,48. Half: 10,30,24 matches output.\n\nEighth: Input: [13,93,35,44,29,84,67,66,55] evens: 44,84,66. Half: 22,42,33 matches output.\n\nNinth: Input: [89,59,96,6,26,26,96] evens: 96,6,26,26,96. Half: 48,3,13,13,48 matches output.\n\nTenth: Input: [17,6,50,60,89,38] evens: 6,50,60,38. Half: 3,25,30,19 matches output.\n\nThus rule: For each even integer in the input list, output its half (integer division by 2). Keep order.\n\nImplement function fn(x): return [i//2 for i in x if i%2==0].\n\nEdge cases: negative even numbers? Not needed but works.\n\nNow produce answer with reasoning and function.\n\nassistantfinal<reasoning>\nAll given examples show that the output list consists of the even numbers from the input list, each divided by two (integer division).  \nThe order of the numbers is preserved, and odd numbers are omitted.\n\nSo the rule is:\n\n* Scan the input list from left to right.\n* For every element that is even (`value % 2 == 0`), append `value // 2` to the result list.\n* Return the resulting list.\n\nThe Python implementation follows this rule directly.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    \"\"\"\n    Return a list containing half of each even integer from the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [v // 2 for v in x if v % 2 == 0]\n```\n</ans>",
+                "Prediction": "def fn(x):\n    \"\"\"\n    Return a list containing half of each even integer from the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [v // 2 for v in x if v % 2 == 0]",
+                "Reasoning": "All given examples show that the output list consists of the even numbers from the input list, each divided by two (integer division).  \nThe order of the numbers is preserved, and odd numbers are omitted.\n\nSo the rule is:\n\n* Scan the input list from left to right.\n* For every element that is even (`value % 2 == 0`), append `value // 2` to the result list.\n* Return the resulting list.\n\nThe Python implementation follows this rule directly.",
+                "TokenUsage": {
+                    "InputTokens": 581,
+                    "OutputTokens": 1530,
+                    "TotalTokens": 2111,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 581,
+                    "KnownOutputTokens": 1530,
+                    "Calls": [
+                        {
+                            "InputTokens": 581,
+                            "OutputTokens": 1530,
+                            "TotalTokens": 2111,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "policy": "bounded_search_no_counterexample_v1",
+                    "guarantee": "heuristic_not_global_proof",
+                    "symbolic_status": "unsupported",
+                    "symbolic_domain": {
+                        "length_min": 3,
+                        "length_max": 8,
+                        "element_min": 0,
+                        "element_max": 100
+                    },
+                    "concrete_examples_checked": 532,
+                    "concrete_disagreements": 0,
+                    "symbolic_error": null
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 10,
+                    "correct": 10,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 10,
+                "CurrentGuess": "def fn(x):\n    \"\"\"\n    Return a list containing half of each even integer from the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [v // 2 for v in x if v % 2 == 0]",
+                "CurrentGuessReasoning": "All given examples show that the output list consists of the even numbers from the input list, each divided by two (integer division).  \nThe order of the numbers is preserved, and odd numbers are omitted.\n\nSo the rule is:\n\n* Scan the input list from left to right.\n* For every element that is even (`value % 2 == 0`), append `value // 2` to the result list.\n* Return the resulting list.\n\nThe Python implementation follows this rule directly.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\nInput: [71, 51, 87, 75, 94, 46, 48, 32, 83, 76]\nOutput: [47, 23, 24, 16, 38]\nInput: [20, 2, 51, 25, 21, 68, 51, 93, 63]\nOutput: [10, 1, 34]\nInput: [32, 35, 24, 22, 54, 84, 58, 81, 33, 25]\nOutput: [16, 12, 11, 27, 42, 29]\nInput: [20, 60, 63, 89, 71, 99, 7, 48, 17, 29]\nOutput: [10, 30, 24]\nInput: [13, 93, 35, 44, 29, 84, 67, 66, 55]\nOutput: [22, 42, 33]\nInput: [89, 59, 96, 6, 26, 26, 96]\nOutput: [48, 3, 13, 13, 48]\nInput: [17, 6, 50, 60, 89, 38]\nOutput: [3, 25, 30, 19]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of ints, output list of ints (different length). Need to find transformation.\n\nLook at first example:\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\n\nWhat could be? Maybe output are differences between consecutive numbers? Let's compute differences: 33-10=23, 10-76=-66, etc not match.\n\nMaybe output are numbers that appear in both input and some other list? Not.\n\nMaybe output are numbers that are sums of pairs? Let's see: 33+10=43 not 5. 33-10=23.\n\nMaybe output are numbers that are the result of some operation like (x % something) or (x // something). Let's compute each input mod something? Output length 5 vs input length 10. Could be selecting every other element after transformation.\n\nCheck mapping: Input length 10, output length 5 maybe each output corresponds to pair of input numbers (e.g., sum of two numbers, difference, etc). Let's pair consecutive pairs: (33,10) -> maybe 33-10=23 not 5. 33+10=43 not 5. 33 xor 10 = 43? Actually 33 xor 10 = 43. Not 5. 33 & 10 = 0b100001 & 0b001010 = 0b0? 0? Not 5. 33 | 10 = 43. Not 5.\n\nMaybe output is absolute difference of each pair: |33-10|=23 not 5. |76-72|=4 not 38. So not.\n\nMaybe output is sum of digits? 33 sum digits=6, 10 sum=1, maybe combine? Not.\n\nLet's examine second example:\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\n\nInput length 6, output length 4. Could be something like take every other element after some transformation: maybe output are floor division by 2? 0/2=0 matches first output 0. 60/2=30 matches second output 30. 98/2=49 matches third output 49. 62/2=31 matches fourth output 31. Then remaining inputs 57,13 are ignored. So rule could be: output = each element of input divided by 2, but only for the first N-2? Wait first example: dividing each by 2: 33/2=16.5 not integer. But maybe integer division floor? 33//2=16 not 5. So not.\n\nBut second example matches exactly integer division by 2 for first four elements. Let's test third example:\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\nIf we take first two elements divided by 2: 72//2=36 matches first output 36. 61//2=30 not 37. So not.\n\nMaybe output are results of (x // 2) for elements that are even? Let's see: In second example, all first four are even (0,60,98,62) produce half. The odd ones (57,13) omitted. So rule: output list contains half of each even number in input, preserving order, ignoring odds. Let's test with first example: Input even numbers: 10,76,72,26,38? Actually 38 not present. Let's list evens: 10,76,72,26,?? 53 odd, 39 odd, 87 odd, 78 even. So evens: 10,76,72,26,78. Half of each: 5,38,36,13,39. Output: [5,38,36,13,39] matches exactly! Great.\n\nSecond example: evens: 0,60,98,62 (57 odd,13 odd). Half: 0,30,49,31 matches output.\n\nThird example: Input: [72,61,95,59,97,47,74] evens: 72,74. Half: 36,37 matches output! Yes.\n\nFourth example: Input: [71,51,87,75,94,46,48,32,83,76] evens: 94,46,48,32,76. Half: 47,23,24,16,38 matches output. Yes.\n\nFifth: Input: [20,2,51,25,21,68,51,93,63] evens: 20,2,68. Half: 10,1,34 matches output.\n\nSixth: Input: [32,35,24,22,54,84,58,81,33,25] evens: 32,24,22,54,84,58. Half: 16,12,11,27,42,29 matches output.\n\nSeventh: Input: [20,60,63,89,71,99,7,48,17,29] evens: 20,60,48. Half: 10,30,24 matches output.\n\nEighth: Input: [13,93,35,44,29,84,67,66,55] evens: 44,84,66. Half: 22,42,33 matches output.\n\nNinth: Input: [89,59,96,6,26,26,96] evens: 96,6,26,26,96. Half: 48,3,13,13,48 matches output.\n\nTenth: Input: [17,6,50,60,89,38] evens: 6,50,60,38. Half: 3,25,30,19 matches output.\n\nThus rule: For each even integer in the input list, output its half (integer division by 2). Keep order.\n\nImplement function fn(x): return [i//2 for i in x if i%2==0].\n\nEdge cases: negative even numbers? Not needed but works.\n\nNow produce answer with reasoning and function.\n\nassistantfinal<reasoning>\nAll given examples show that the output list consists of the even numbers from the input list, each divided by two (integer division).  \nThe order of the numbers is preserved, and odd numbers are omitted.\n\nSo the rule is:\n\n* Scan the input list from left to right.\n* For every element that is even (`value % 2 == 0`), append `value // 2` to the result list.\n* Return the resulting list.\n\nThe Python implementation follows this rule directly.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    \"\"\"\n    Return a list containing half of each even integer from the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [v // 2 for v in x if v % 2 == 0]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    \"\"\"\n    Return a list containing half of each even integer from the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [v // 2 for v in x if v % 2 == 0]",
+                        "Reasoning": "All given examples show that the output list consists of the even numbers from the input list, each divided by two (integer division).  \nThe order of the numbers is preserved, and odd numbers are omitted.\n\nSo the rule is:\n\n* Scan the input list from left to right.\n* For every element that is even (`value % 2 == 0`), append `value // 2` to the result list.\n* Return the resulting list.\n\nThe Python implementation follows this rule directly.",
+                        "TokenUsage": {
+                            "InputTokens": 581,
+                            "OutputTokens": 1530,
+                            "TotalTokens": 2111,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "policy": "bounded_search_no_counterexample_v1",
+                            "guarantee": "heuristic_not_global_proof",
+                            "symbolic_status": "unsupported",
+                            "symbolic_domain": {
+                                "length_min": 3,
+                                "length_max": 8,
+                                "element_min": 0,
+                                "element_max": 100
+                            },
+                            "concrete_examples_checked": 532,
+                            "concrete_disagreements": 0,
+                            "symbolic_error": null
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 10,
+                            "correct": 10,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true
+                        }
+                    }
+                ],
+                "InputTokens": 581,
+                "OutputTokens": 1530,
+                "Counterexamples": [],
+                "TrainingExampleSource": "scheduled",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of ints, output list of ints (different length). Need to find transformation.\n\nLook at first example:\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\n\nWhat could be? Maybe output are differences between consecutive numbers? Let's compute differences: 33-10=23, 10-76=-66, etc not match.\n\nMaybe output are numbers that appear in both input and some other list? Not.\n\nMaybe output are numbers that are sums of pairs? Let's see: 33+10=43 not 5. 33-10=23.\n\nMaybe output are numbers that are the result of some operation like (x % something) or (x // something). Let's compute each input mod something? Output length 5 vs input length 10. Could be selecting every other element after transformation.\n\nCheck mapping: Input length 10, output length 5 maybe each output corresponds to pair of input numbers (e.g., sum of two numbers, difference, etc). Let's pair consecutive pairs: (33,10) -> maybe 33-10=23 not 5. 33+10=43 not 5. 33 xor 10 = 43? Actually 33 xor 10 = 43. Not 5. 33 & 10 = 0b100001 & 0b001010 = 0b0? 0? Not 5. 33 | 10 = 43. Not 5.\n\nMaybe output is absolute difference of each pair: |33-10|=23 not 5. |76-72|=4 not 38. So not.\n\nMaybe output is sum of digits? 33 sum digits=6, 10 sum=1, maybe combine? Not.\n\nLet's examine second example:\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\n\nInput length 6, output length 4. Could be something like take every other element after some transformation: maybe output are floor division by 2? 0/2=0 matches first output 0. 60/2=30 matches second output 30. 98/2=49 matches third output 49. 62/2=31 matches fourth output 31. Then remaining inputs 57,13 are ignored. So rule could be: output = each element of input divided by 2, but only for the first N-2? Wait first example: dividing each by 2: 33/2=16.5 not integer. But maybe integer division floor? 33//2=16 not 5. So not.\n\nBut second example matches exactly integer division by 2 for first four elements. Let's test third example:\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\nIf we take first two elements divided by 2: 72//2=36 matches first output 36. 61//2=30 not 37. So not.\n\nMaybe output are results of (x // 2) for elements that are even? Let's see: In second example, all first four are even (0,60,98,62) produce half. The odd ones (57,13) omitted. So rule: output list contains half of each even number in input, preserving order, ignoring odds. Let's test with first example: Input even numbers: 10,76,72,26,38? Actually 38 not present. Let's list evens: 10,76,72,26,?? 53 odd, 39 odd, 87 odd, 78 even. So evens: 10,76,72,26,78. Half of each: 5,38,36,13,39. Output: [5,38,36,13,39] matches exactly! Great.\n\nSecond example: evens: 0,60,98,62 (57 odd,13 odd). Half: 0,30,49,31 matches output.\n\nThird example: Input: [72,61,95,59,97,47,74] evens: 72,74. Half: 36,37 matches output! Yes.\n\nFourth example: Input: [71,51,87,75,94,46,48,32,83,76] evens: 94,46,48,32,76. Half: 47,23,24,16,38 matches output. Yes.\n\nFifth: Input: [20,2,51,25,21,68,51,93,63] evens: 20,2,68. Half: 10,1,34 matches output.\n\nSixth: Input: [32,35,24,22,54,84,58,81,33,25] evens: 32,24,22,54,84,58. Half: 16,12,11,27,42,29 matches output.\n\nSeventh: Input: [20,60,63,89,71,99,7,48,17,29] evens: 20,60,48. Half: 10,30,24 matches output.\n\nEighth: Input: [13,93,35,44,29,84,67,66,55] evens: 44,84,66. Half: 22,42,33 matches output.\n\nNinth: Input: [89,59,96,6,26,26,96] evens: 96,6,26,26,96. Half: 48,3,13,13,48 matches output.\n\nTenth: Input: [17,6,50,60,89,38] evens: 6,50,60,38. Half: 3,25,30,19 matches output.\n\nThus rule: For each even integer in the input list, output its half (integer division by 2). Keep order.\n\nImplement function fn(x): return [i//2 for i in x if i%2==0].\n\nEdge cases: negative even numbers? Not needed but works.\n\nNow produce answer with reasoning and function.\n\nassistantfinal<reasoning>\nAll given examples show that the output list consists of the even numbers from the input list, each divided by two (integer division).  \nThe order of the numbers is preserved, and odd numbers are omitted.\n\nSo the rule is:\n\n* Scan the input list from left to right.\n* For every element that is even (`value % 2 == 0`), append `value // 2` to the result list.\n* Return the resulting list.\n\nThe Python implementation follows this rule directly.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    \"\"\"\n    Return a list containing half of each even integer from the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [v // 2 for v in x if v % 2 == 0]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    \"\"\"\n    Return a list containing half of each even integer from the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [v // 2 for v in x if v % 2 == 0]",
+                        "Reasoning": "All given examples show that the output list consists of the even numbers from the input list, each divided by two (integer division).  \nThe order of the numbers is preserved, and odd numbers are omitted.\n\nSo the rule is:\n\n* Scan the input list from left to right.\n* For every element that is even (`value % 2 == 0`), append `value // 2` to the result list.\n* Return the resulting list.\n\nThe Python implementation follows this rule directly.",
+                        "TokenUsage": {
+                            "InputTokens": 581,
+                            "OutputTokens": 1530,
+                            "TotalTokens": 2111,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_sequence_or_bounded_Python",
+    "TaskSettings": {
+        "list_setting": "paper_clean",
+        "n_train": 10,
+        "n_test": 10,
+        "noise_ratio": 0.0,
+        "hypothesis": "Python_fn_x",
+        "python_syntax": "standard_Python",
+        "prompt_variant": "base_with_reasoning_and_ans",
+        "method": "shared_CE_pipeline_not_paper_SRR",
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "c236",
+            "tier": "L3",
+            "level": 3,
+            "levels": 5,
+            "axis": "reference_syntax_complexity",
+            "proxy": true,
+            "features": {
+                "nodes": 24,
+                "loops": 0,
+                "conditions": 0,
+                "calls": 0,
+                "subscripts": 0,
+                "comprehensions": 1,
+                "score": 29,
+                "population_rank": 127
+            }
+        },
+        "TrainingPoolSize": 10,
+        "ScheduledTrainingBudget": 10,
+        "EvaluationPoolSize": 10,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+        ]
+    }
+}

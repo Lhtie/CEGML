@@ -4,35 +4,30 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from datetime import datetime, timezone
-from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
 import shutil
-import sys
 import time
 
-from tasks.benchmarks import BenchmarkTask, _validate_function, _time_limit
+from tasks.benchmarks import BenchmarkTask
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _task(kind, ident, seed, crypto_setting="legacy"):
+def _task(kind, ident, seed, crypto_setting="legacy", scan_full_domain=False, ilp_settings=None):
     task = BenchmarkTask(kind, ident, seed=seed, crypto_setting=crypto_setting)
-    if kind == "scan":
-        # Same validator and per-input timeout as predict(), but compile once per
-        # candidate rather than once per command in the finite enumeration.
-        compile_candidate = lru_cache(maxsize=4)(_validate_function)
-        def predict(candidate, x):
-            with _time_limit():
-                return compile_candidate(candidate)(x)  # SCAN inputs are immutable strings.
-        task.predict = predict
+    if scan_full_domain:
+        task.configure_historical_full_domain()
+    if kind == 'ilp':
+        task.configure_logged_contexts(ilp_settings or {})
+    task.configure_historical_verifier()
     return task
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--logdir", type=Path, default=ROOT / "logs/benchmarks_balanced")
+    parser.add_argument("--logdir", type=Path, default=ROOT / "logs/benchmarks")
     parser.add_argument("--instruction-model", help="Explicit LLM judge model, e.g. gpt-oss; otherwise defer language tasks")
     parser.add_argument("--seed", type=int, default=43, help="Post-hoc oracle search seed")
     parser.add_argument("--force", action="store_true", help="Repeat already completed checks")
@@ -72,9 +67,18 @@ def main(argv=None):
     for index, path in enumerate(paths, 1):
         data = json.loads(path.read_text())
         kind, ident = data["task_type"], data["benchmark_id"]
-        crypto_setting = data.get("TaskSettings", {}).get("crypto_setting", "legacy")
-        task = _task(kind, ident, args.seed, crypto_setting)
         for runid, run in enumerate(data["runs"]):
+            run_settings = data.get('RunTaskSettings', {}).get(f'run-{runid}', data.get('TaskSettings', {}))
+            crypto_setting = run_settings.get('crypto_setting', 'legacy')
+            scan_full_domain = kind == 'scan' and run_settings.get('scan_setting') in {
+                'generated_GT_full_composition_rule_coverage', 'generated_GT_jump_composition_ratio'}
+            ilp_settings = run_settings if kind == 'ilp' else None
+            if (kind == 'ilp' and run_settings.get('training_protocol') in {
+                    'ilp_GT_random_contexts_v1','ilp_GT_train_original_eval_v1',
+                    'ilp_synthetic_GT_train_fixed_eval_v1'}
+                    and len(data['runs']) > 1 and f'run-{runid}' not in data.get('RunTaskSettings', {})):
+                raise ValueError('Generated ILP reruns require per-run context metadata; refusing to guess backgrounds')
+            task = _task(kind, ident, args.seed, crypto_setting, scan_full_domain, ilp_settings)
             for epoch in run:
                 prior = epoch.get("OracleBackfill", {})
                 if not args.force and prior.get("status") in ("checked", "invalid_candidate"):
@@ -90,15 +94,15 @@ def main(argv=None):
                 if candidate is None or historical_error:
                     meta.update(status="invalid_candidate", reason=historical_error or "No candidate extracted")
                     epoch["Equivalent"] = None
-                elif kind == "instruction_induction" and call_model is None:
+                elif task.requires_llm_oracle and call_model is None:
                     meta.update(status="deferred_llm_judge", reason="Original LLM judge not available; rerun with --instruction-model gpt-oss on original host")
                     # Keep any original verdict untouched; no new verdict claimed.
                 else:
-                    key = (kind, ident, candidate)
+                    key = (kind, ident, scan_full_domain, task.task_settings.get('context_sha256'), candidate)
                     try:
                         if key not in cache:
                             # Independent deterministic search per distinct candidate.
-                            task = _task(kind, ident, args.seed, crypto_setting)
+                            task = _task(kind, ident, args.seed, crypto_setting, scan_full_domain, ilp_settings)
                             cache[key] = task.verify(candidate, 1, llm_call=call_model)
                             cached = False
                         else:
@@ -107,7 +111,7 @@ def main(argv=None):
                         if verdict.error:
                             raise RuntimeError(verdict.error)
                         epoch.update(verdict.log_fields())
-                        if kind == "instruction_induction":
+                        if task.requires_llm_oracle:
                             meta["judge_model"] = args.instruction_model
                         epoch.pop("OracleError", None)
                         meta.update(status="checked", cached=cached)

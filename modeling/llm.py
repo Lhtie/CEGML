@@ -53,6 +53,8 @@ def select_api_key(api_key, provider):
 def load_model_and_tokenizer(mkey, api_key):
     mpath = resolve_model_path(mkey)
     if is_vllm_model(mkey):
+        if torch.cuda.device_count() < 2:
+            raise RuntimeError('gpt-oss-120b requires two CUDA-visible GPUs for tensor_parallel_size=2')
         try:
             from vllm import LLM
         except ImportError as e:

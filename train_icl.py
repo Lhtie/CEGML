@@ -1,19 +1,11 @@
-import torch
 import argparse
 import random
 import os
 import json
 import re
-import numpy as np
-from tqdm import tqdm
 
-from modeling.llm import is_vllm_model, load_model_and_tokenizer, run_model
 from modeling.usage import track_token_usage, response_usage
-from scheduling import round_schedule
-from tasks.rl import SimplyRegularLanguage, ExtRegularLanguage
-from curve import plot_loss_curve, plot_accuracy_curve
-from dataset import generate_dataset
-from keysecrets import api_key
+from scheduling import geometric_sizes, round_schedule
 
 EXTRX_SIGMA = "[A-Za-z0-9#]"
 
@@ -64,13 +56,7 @@ def extract_ans(res):
         return None
 
 def log_scaling(total, start, scale_factor):
-    sizes = []
-    current = start
-    while current < total:
-        sizes.append(current)
-        current = int(current * scale_factor)
-    sizes.append(total)
-    return sizes
+    return geometric_sizes(total,start,scale_factor)
 
 
 def summarize_label_counts(labels):
@@ -91,7 +77,7 @@ if __name__ == "__main__":
     parser.add_argument("--eval_max_length", type=int, default=32)
     parser.add_argument("--mkey", type=str, default="gpt5")
     parser.add_argument("--rounds",type=int,default=10,help="Round budget; 0 retains the natural sample schedule")
-    parser.add_argument("--tot_train_size",type=int,default=None,help="Benchmark default: full available training pool")
+    parser.add_argument("--tot_train_size",type=int,default=None,help="Benchmark default: full pool (Crypto/List Functions generate 384; positive value sets generation count)")
     parser.add_argument("--start_size", type=int, default=3)
     parser.add_argument("--scale_factor", type=float, default=2.0)
     parser.add_argument("--eval_size", type=int, default=None, help="Benchmark: full test set by default; regex: 32")
@@ -107,10 +93,24 @@ if __name__ == "__main__":
     parser.add_argument("--outdir", type=str, default="logs/")
     args = parser.parse_args()
     if args.rounds<0:parser.error("rounds must be non-negative")
+    if min(args.start_size,args.eval_batch_size,args.ce_batch_size,args.retries)<1:
+        parser.error('start_size, eval_batch_size, ce_batch_size and retries must be positive')
+    try:
+        log_scaling(1,1,args.scale_factor)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.task_type in {"cryptography", "list_functions", "instruction_induction", "scan", "ilp"}:
-        from benchmarks.icl import run_icl
+        from tasks.benchmarks.utils import run_icl
         run_icl(args)
         raise SystemExit(0)
+    import torch
+    import numpy as np
+    from tqdm import tqdm
+    from modeling.llm import is_vllm_model, load_model_and_tokenizer, run_model
+    from tasks.rl import SimplyRegularLanguage, ExtRegularLanguage
+    from curve import plot_loss_curve, plot_accuracy_curve
+    from dataset import generate_dataset
+    from keysecrets import api_key
     if args.tot_train_size is None:args.tot_train_size=384
     if args.eval_size is None:
         args.eval_size = 32

@@ -1,0 +1,246 @@
+{
+    "task_type": "ilp",
+    "benchmark_id": "grandparent_nlm",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nClosed-world background facts for each input num_constants value: {\"20\":{\"father\":[[3,12],[3,15],[3,19],[10,9],[11,5],[15,14],[16,8],[17,2],[17,10]],\"mother\":[[2,12],[2,15],[2,19],[7,5],[12,8],[13,2],[13,10],[14,9],[18,14]],\"son\":[[10,13],[10,17],[15,2],[15,3]],\"daughter\":[[2,13],[2,17],[5,7],[5,11],[8,12],[8,16],[9,10],[9,14],[12,2],[12,3],[14,15],[14,18],[19,2],[19,3]]},\"24\":{\"father\":[[8,1],[8,12],[8,21],[8,22],[9,2],[9,3],[9,4],[9,7],[9,10],[9,18],[16,5],[16,6],[16,14],[16,20],[18,11],[18,17],[18,23]],\"mother\":[[0,11],[0,17],[0,23],[2,1],[2,12],[2,21],[2,22],[10,5],[10,6],[10,14],[10,20],[13,2],[13,3],[13,4],[13,7],[13,10],[13,18]],\"son\":[[3,9],[3,13],[4,9],[4,13],[12,2],[12,8],[14,10],[14,16],[17,0],[17,18],[18,9],[18,13],[22,2],[22,8],[23,0],[23,18]],\"daughter\":[[1,2],[1,8],[2,9],[2,13],[5,10],[5,16],[6,10],[6,16],[7,9],[7,13],[10,9],[10,13],[11,0],[11,18],[20,10],[20,16],[21,2],[21,8]]}} Target arity: target/2. Training N=20; evaluation/CE N=24. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 20, \"atom\": \"target(3,14)\"} => true\n{\"num_constants\": 20, \"atom\": \"target(13,5)\"} => false\n{\"num_constants\": 20, \"atom\": \"target(13,15)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer target predicate from background relations father, mother, son, daughter. Likely target is something like \"grandparent\"? Let's examine examples.\n\nBackground for 20: father pairs: (3,12),(3,15),(3,19),(10,9),(11,5),(15,14),(16,8),(17,2),(17,10)\nmother pairs: (2,12),(2,15),(2,19),(7,5),(12,8),(13,2),(13,10),(14,9),(18,14)\nson pairs: (10,13),(10,17),(15,2),(15,3)\ndaughter pairs: many.\n\nTarget true: (3,14). Is 3 parent of 14? father(3,15) mother? mother? mother(?,14) includes (18,14). Not directly. Maybe 3 is grandparent of 14 via child 15? father(3,15) and mother(?,14) not. But maybe 15 is parent of 14? father(15,14) yes. So 3 is parent of 15, and 15 is parent of 14 => 3 is grandparent of 14. So target could be \"grandparent\". Check other true: (13,15) true. Is 13 grandparent of 15? mother(13,2) and father? father(2,?) none. father(?,?) maybe 2 is parent of 15? father? father list includes (3,15),(2?) no. mother list includes (2,15). So 2 is mother of 15. Is 13 parent of 2? mother(13,2) yes. So 13 -> mother of 2, 2 -> mother of 15 => 13 is grandparent of 15 (through mother line). So fits.\n\nFalse: (13,5) false. Is 13 grandparent of 5? mother(13,2) and father/mother of 5? father? father list includes (11,5). mother list includes (7,5). So 2 is not parent of 5. So not grandparent. So false matches.\n\nThus target = grandparent (parent of parent). Parent relation could be father or mother. So define parent(X,Y) :- father(X,Y). parent(X,Y) :- mother(X,Y). Then target(X,Z) :- parent(X,Y), parent(Y,Z). That's two-body clause with three variables.\n\nWe need to include invented predicate parent/2. That's allowed unary or binary. Provide program.\n\nWe also need to declare target/2? Not needed but we just define clauses.\n\nThus answer: include parent/2 definition and target/2.\n\nMake sure each clause ends with period.\n\nProvide reasoning summary.\n\nassistantfinal<reasoning>\nThe true target atoms (3,14) and (13,15) are exactly those where the first individual is a parent of an intermediate person who in turn is a parent of the second individual.  \n- 3 \u2192 father of 15, 15 \u2192 father of 14 \u21d2 3 is a grand\u2011parent of 14.  \n- 13 \u2192 mother of 2, 2 \u2192 mother of 15 \u21d2 13 is a grand\u2011parent of 15.  \n\nThe false atom (13,5) does not satisfy this two\u2011step parent relationship.  \nHence the target predicate is \u201cgrandparent\u201d, i.e. the composition of the parent relation (father \u222a mother) with itself.  \nWe introduce an invented binary predicate\u202f`parent/2` to capture father or mother, then define `target/2` as the two\u2011step parent chain.\n</reasoning>\n\n<ans>\nparent(X,Y) :- father(X,Y).\nparent(X,Y) :- mother(X,Y).\n\ntarget(X,Z) :- parent(X,Y), parent(Y,Z).\n</ans>",
+                "Prediction": "parent(X,Y) :- father(X,Y).\nparent(X,Y) :- mother(X,Y).\n\ntarget(X,Z) :- parent(X,Y), parent(Y,Z).",
+                "Reasoning": "The true target atoms (3,14) and (13,15) are exactly those where the first individual is a parent of an intermediate person who in turn is a parent of the second individual.  \n- 3 \u2192 father of 15, 15 \u2192 father of 14 \u21d2 3 is a grand\u2011parent of 14.  \n- 13 \u2192 mother of 2, 2 \u2192 mother of 15 \u21d2 13 is a grand\u2011parent of 15.  \n\nThe false atom (13,5) does not satisfy this two\u2011step parent relationship.  \nHence the target predicate is \u201cgrandparent\u201d, i.e. the composition of the parent relation (father \u222a mother) with itself.  \nWe introduce an invented binary predicate\u202f`parent/2` to capture father or mother, then define `target/2` as the two\u2011step parent chain.",
+                "TokenUsage": {
+                    "InputTokens": 938,
+                    "OutputTokens": 815,
+                    "TotalTokens": 1753,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 938,
+                    "KnownOutputTokens": 815,
+                    "Calls": [
+                        {
+                            "InputTokens": 938,
+                            "OutputTokens": 815,
+                            "TotalTokens": 1753,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "backend": "cvc5_python_api",
+                    "policy": "finite_Horn_ranked_smt_v1",
+                    "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                    "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                    "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                    "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                    "unbounded_rule_equivalence_proved": false,
+                    "contexts": [
+                        {
+                            "split": "train",
+                            "num_constants": 20,
+                            "target_atoms_checked": 400,
+                            "ground_atoms": 800,
+                            "encoded_atoms": 800,
+                            "ground_supports": 8018
+                        },
+                        {
+                            "split": "eval",
+                            "num_constants": 24,
+                            "target_atoms_checked": 576,
+                            "ground_atoms": 1152,
+                            "encoded_atoms": 1152,
+                            "ground_supports": 13858
+                        }
+                    ],
+                    "timeout_ms_per_check": 10000,
+                    "wall_seconds": 30,
+                    "max_work": 10000000,
+                    "max_facts_and_supports": 300000,
+                    "queries": 1,
+                    "complete": true,
+                    "fallback": null,
+                    "status": "finite_unsat",
+                    "elapsed_seconds": 1.49722
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 576,
+                    "correct": 576,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true,
+                    "mse": 0.0,
+                    "paper_success_threshold": 0.0001,
+                    "paper_symbolic_success": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 3,
+                "CurrentGuess": "parent(X,Y) :- father(X,Y).\nparent(X,Y) :- mother(X,Y).\n\ntarget(X,Z) :- parent(X,Y), parent(Y,Z).",
+                "CurrentGuessReasoning": "The true target atoms (3,14) and (13,15) are exactly those where the first individual is a parent of an intermediate person who in turn is a parent of the second individual.  \n- 3 \u2192 father of 15, 15 \u2192 father of 14 \u21d2 3 is a grand\u2011parent of 14.  \n- 13 \u2192 mother of 2, 2 \u2192 mother of 15 \u21d2 13 is a grand\u2011parent of 15.  \n\nThe false atom (13,5) does not satisfy this two\u2011step parent relationship.  \nHence the target predicate is \u201cgrandparent\u201d, i.e. the composition of the parent relation (father \u222a mother) with itself.  \nWe introduce an invented binary predicate\u202f`parent/2` to capture father or mother, then define `target/2` as the two\u2011step parent chain.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nClosed-world background facts for each input num_constants value: {\"20\":{\"father\":[[3,12],[3,15],[3,19],[10,9],[11,5],[15,14],[16,8],[17,2],[17,10]],\"mother\":[[2,12],[2,15],[2,19],[7,5],[12,8],[13,2],[13,10],[14,9],[18,14]],\"son\":[[10,13],[10,17],[15,2],[15,3]],\"daughter\":[[2,13],[2,17],[5,7],[5,11],[8,12],[8,16],[9,10],[9,14],[12,2],[12,3],[14,15],[14,18],[19,2],[19,3]]},\"24\":{\"father\":[[8,1],[8,12],[8,21],[8,22],[9,2],[9,3],[9,4],[9,7],[9,10],[9,18],[16,5],[16,6],[16,14],[16,20],[18,11],[18,17],[18,23]],\"mother\":[[0,11],[0,17],[0,23],[2,1],[2,12],[2,21],[2,22],[10,5],[10,6],[10,14],[10,20],[13,2],[13,3],[13,4],[13,7],[13,10],[13,18]],\"son\":[[3,9],[3,13],[4,9],[4,13],[12,2],[12,8],[14,10],[14,16],[17,0],[17,18],[18,9],[18,13],[22,2],[22,8],[23,0],[23,18]],\"daughter\":[[1,2],[1,8],[2,9],[2,13],[5,10],[5,16],[6,10],[6,16],[7,9],[7,13],[10,9],[10,13],[11,0],[11,18],[20,10],[20,16],[21,2],[21,8]]}} Target arity: target/2. Training N=20; evaluation/CE N=24. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 20, \"atom\": \"target(3,14)\"} => true\n{\"num_constants\": 20, \"atom\": \"target(13,5)\"} => false\n{\"num_constants\": 20, \"atom\": \"target(13,15)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer target predicate from background relations father, mother, son, daughter. Likely target is something like \"grandparent\"? Let's examine examples.\n\nBackground for 20: father pairs: (3,12),(3,15),(3,19),(10,9),(11,5),(15,14),(16,8),(17,2),(17,10)\nmother pairs: (2,12),(2,15),(2,19),(7,5),(12,8),(13,2),(13,10),(14,9),(18,14)\nson pairs: (10,13),(10,17),(15,2),(15,3)\ndaughter pairs: many.\n\nTarget true: (3,14). Is 3 parent of 14? father(3,15) mother? mother? mother(?,14) includes (18,14). Not directly. Maybe 3 is grandparent of 14 via child 15? father(3,15) and mother(?,14) not. But maybe 15 is parent of 14? father(15,14) yes. So 3 is parent of 15, and 15 is parent of 14 => 3 is grandparent of 14. So target could be \"grandparent\". Check other true: (13,15) true. Is 13 grandparent of 15? mother(13,2) and father? father(2,?) none. father(?,?) maybe 2 is parent of 15? father? father list includes (3,15),(2?) no. mother list includes (2,15). So 2 is mother of 15. Is 13 parent of 2? mother(13,2) yes. So 13 -> mother of 2, 2 -> mother of 15 => 13 is grandparent of 15 (through mother line). So fits.\n\nFalse: (13,5) false. Is 13 grandparent of 5? mother(13,2) and father/mother of 5? father? father list includes (11,5). mother list includes (7,5). So 2 is not parent of 5. So not grandparent. So false matches.\n\nThus target = grandparent (parent of parent). Parent relation could be father or mother. So define parent(X,Y) :- father(X,Y). parent(X,Y) :- mother(X,Y). Then target(X,Z) :- parent(X,Y), parent(Y,Z). That's two-body clause with three variables.\n\nWe need to include invented predicate parent/2. That's allowed unary or binary. Provide program.\n\nWe also need to declare target/2? Not needed but we just define clauses.\n\nThus answer: include parent/2 definition and target/2.\n\nMake sure each clause ends with period.\n\nProvide reasoning summary.\n\nassistantfinal<reasoning>\nThe true target atoms (3,14) and (13,15) are exactly those where the first individual is a parent of an intermediate person who in turn is a parent of the second individual.  \n- 3 \u2192 father of 15, 15 \u2192 father of 14 \u21d2 3 is a grand\u2011parent of 14.  \n- 13 \u2192 mother of 2, 2 \u2192 mother of 15 \u21d2 13 is a grand\u2011parent of 15.  \n\nThe false atom (13,5) does not satisfy this two\u2011step parent relationship.  \nHence the target predicate is \u201cgrandparent\u201d, i.e. the composition of the parent relation (father \u222a mother) with itself.  \nWe introduce an invented binary predicate\u202f`parent/2` to capture father or mother, then define `target/2` as the two\u2011step parent chain.\n</reasoning>\n\n<ans>\nparent(X,Y) :- father(X,Y).\nparent(X,Y) :- mother(X,Y).\n\ntarget(X,Z) :- parent(X,Y), parent(Y,Z).\n</ans>",
+                        "Prediction": "parent(X,Y) :- father(X,Y).\nparent(X,Y) :- mother(X,Y).\n\ntarget(X,Z) :- parent(X,Y), parent(Y,Z).",
+                        "Reasoning": "The true target atoms (3,14) and (13,15) are exactly those where the first individual is a parent of an intermediate person who in turn is a parent of the second individual.  \n- 3 \u2192 father of 15, 15 \u2192 father of 14 \u21d2 3 is a grand\u2011parent of 14.  \n- 13 \u2192 mother of 2, 2 \u2192 mother of 15 \u21d2 13 is a grand\u2011parent of 15.  \n\nThe false atom (13,5) does not satisfy this two\u2011step parent relationship.  \nHence the target predicate is \u201cgrandparent\u201d, i.e. the composition of the parent relation (father \u222a mother) with itself.  \nWe introduce an invented binary predicate\u202f`parent/2` to capture father or mother, then define `target/2` as the two\u2011step parent chain.",
+                        "TokenUsage": {
+                            "InputTokens": 938,
+                            "OutputTokens": 815,
+                            "TotalTokens": 1753,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "backend": "cvc5_python_api",
+                            "policy": "finite_Horn_ranked_smt_v1",
+                            "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                            "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                            "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                            "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                            "unbounded_rule_equivalence_proved": false,
+                            "contexts": [
+                                {
+                                    "split": "train",
+                                    "num_constants": 20,
+                                    "target_atoms_checked": 400,
+                                    "ground_atoms": 800,
+                                    "encoded_atoms": 800,
+                                    "ground_supports": 8018
+                                },
+                                {
+                                    "split": "eval",
+                                    "num_constants": 24,
+                                    "target_atoms_checked": 576,
+                                    "ground_atoms": 1152,
+                                    "encoded_atoms": 1152,
+                                    "ground_supports": 13858
+                                }
+                            ],
+                            "timeout_ms_per_check": 10000,
+                            "wall_seconds": 30,
+                            "max_work": 10000000,
+                            "max_facts_and_supports": 300000,
+                            "queries": 1,
+                            "complete": true,
+                            "fallback": null,
+                            "status": "finite_unsat",
+                            "elapsed_seconds": 1.49722
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 576,
+                            "correct": 576,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true,
+                            "mse": 0.0,
+                            "paper_success_threshold": 0.0001,
+                            "paper_symbolic_success": true
+                        }
+                    }
+                ],
+                "InputTokens": 938,
+                "OutputTokens": 815,
+                "Counterexamples": [],
+                "TrainingExampleSource": "scheduled",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer target predicate from background relations father, mother, son, daughter. Likely target is something like \"grandparent\"? Let's examine examples.\n\nBackground for 20: father pairs: (3,12),(3,15),(3,19),(10,9),(11,5),(15,14),(16,8),(17,2),(17,10)\nmother pairs: (2,12),(2,15),(2,19),(7,5),(12,8),(13,2),(13,10),(14,9),(18,14)\nson pairs: (10,13),(10,17),(15,2),(15,3)\ndaughter pairs: many.\n\nTarget true: (3,14). Is 3 parent of 14? father(3,15) mother? mother? mother(?,14) includes (18,14). Not directly. Maybe 3 is grandparent of 14 via child 15? father(3,15) and mother(?,14) not. But maybe 15 is parent of 14? father(15,14) yes. So 3 is parent of 15, and 15 is parent of 14 => 3 is grandparent of 14. So target could be \"grandparent\". Check other true: (13,15) true. Is 13 grandparent of 15? mother(13,2) and father? father(2,?) none. father(?,?) maybe 2 is parent of 15? father? father list includes (3,15),(2?) no. mother list includes (2,15). So 2 is mother of 15. Is 13 parent of 2? mother(13,2) yes. So 13 -> mother of 2, 2 -> mother of 15 => 13 is grandparent of 15 (through mother line). So fits.\n\nFalse: (13,5) false. Is 13 grandparent of 5? mother(13,2) and father/mother of 5? father? father list includes (11,5). mother list includes (7,5). So 2 is not parent of 5. So not grandparent. So false matches.\n\nThus target = grandparent (parent of parent). Parent relation could be father or mother. So define parent(X,Y) :- father(X,Y). parent(X,Y) :- mother(X,Y). Then target(X,Z) :- parent(X,Y), parent(Y,Z). That's two-body clause with three variables.\n\nWe need to include invented predicate parent/2. That's allowed unary or binary. Provide program.\n\nWe also need to declare target/2? Not needed but we just define clauses.\n\nThus answer: include parent/2 definition and target/2.\n\nMake sure each clause ends with period.\n\nProvide reasoning summary.\n\nassistantfinal<reasoning>\nThe true target atoms (3,14) and (13,15) are exactly those where the first individual is a parent of an intermediate person who in turn is a parent of the second individual.  \n- 3 \u2192 father of 15, 15 \u2192 father of 14 \u21d2 3 is a grand\u2011parent of 14.  \n- 13 \u2192 mother of 2, 2 \u2192 mother of 15 \u21d2 13 is a grand\u2011parent of 15.  \n\nThe false atom (13,5) does not satisfy this two\u2011step parent relationship.  \nHence the target predicate is \u201cgrandparent\u201d, i.e. the composition of the parent relation (father \u222a mother) with itself.  \nWe introduce an invented binary predicate\u202f`parent/2` to capture father or mother, then define `target/2` as the two\u2011step parent chain.\n</reasoning>\n\n<ans>\nparent(X,Y) :- father(X,Y).\nparent(X,Y) :- mother(X,Y).\n\ntarget(X,Z) :- parent(X,Y), parent(Y,Z).\n</ans>",
+                        "Prediction": "parent(X,Y) :- father(X,Y).\nparent(X,Y) :- mother(X,Y).\n\ntarget(X,Z) :- parent(X,Y), parent(Y,Z).",
+                        "Reasoning": "The true target atoms (3,14) and (13,15) are exactly those where the first individual is a parent of an intermediate person who in turn is a parent of the second individual.  \n- 3 \u2192 father of 15, 15 \u2192 father of 14 \u21d2 3 is a grand\u2011parent of 14.  \n- 13 \u2192 mother of 2, 2 \u2192 mother of 15 \u21d2 13 is a grand\u2011parent of 15.  \n\nThe false atom (13,5) does not satisfy this two\u2011step parent relationship.  \nHence the target predicate is \u201cgrandparent\u201d, i.e. the composition of the parent relation (father \u222a mother) with itself.  \nWe introduce an invented binary predicate\u202f`parent/2` to capture father or mother, then define `target/2` as the two\u2011step parent chain.",
+                        "TokenUsage": {
+                            "InputTokens": 938,
+                            "OutputTokens": 815,
+                            "TotalTokens": 1753,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_finite_Horn_least_fixed_point",
+    "TaskSettings": {
+        "paper_url": "https://proceedings.mlr.press/v162/glanois22a.html",
+        "author_repository": "https://github.com/claireaoi/hierarchical-rule-induction",
+        "author_revision": "1a3a0465a5a5305ad8fec958901710dc6ead76e4",
+        "author_task": "Grandparent_NLM",
+        "method": "LLM_CE_adaptation_not_HRI_optimizer",
+        "paper_max_depth": 4,
+        "paper_num_runs": 10,
+        "oracle_policy": "finite_Horn_ranked_smt_v1",
+        "oracle_backend": "cvc5_python_api",
+        "oracle_contexts": [
+            "train",
+            "eval"
+        ],
+        "oracle_semantics": "finite_least_fixed_point",
+        "oracle_timeout_ms_per_check": 10000,
+        "oracle_wall_seconds": 30,
+        "setting": "grandparent_nlm_scaleup",
+        "train_num_constants": 20,
+        "eval_num_constants": 24,
+        "train_examples": 400,
+        "eval_examples": 576,
+        "target_arity": 2,
+        "train_inference_steps": null,
+        "eval_inference_steps": null,
+        "sample_schedule": "shared_regex_geometric_scaling",
+        "default_start_size": 3,
+        "default_ce_start_size": 3,
+        "clean_labels": true,
+        "hypothesis": "positive_function_free_unary_binary_Horn",
+        "data_sampling": "pinned_author_generator_seeded_scaleup",
+        "hierarchy_bias": "HRI_R_star_layer_parameterization_not_enforced",
+        "paper_optimizer_reproduced": false,
+        "inference": "synchronous_boolean_least_fixed_point",
+        "parser_resource_limits": {
+            "max_clauses": 32,
+            "max_invented_predicates": 12
+        },
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "grandparent_nlm",
+            "tier": "L2",
+            "level": 2,
+            "levels": 3,
+            "axis": "relational_structure_and_recursive_construction",
+            "proxy": true,
+            "features": {
+                "annotation": "manual_a_priori"
+            }
+        },
+        "TrainingPoolSize": 400,
+        "ScheduledTrainingBudget": 400,
+        "EvaluationPoolSize": 576,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            3,
+            5,
+            9,
+            15,
+            26,
+            45,
+            78,
+            135,
+            232,
+            400
+        ]
+    }
+}

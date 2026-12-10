@@ -1,0 +1,174 @@
+{
+    "task_type": "list_functions",
+    "benchmark_id": "c160",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [97, 47, 97, 40, 7, 6, 86]\nOutput: [2, 52, 2, 59, 92, 93, 13]\nInput: [53, 86, 1, 60, 53, 26]\nOutput: [46, 13, 98, 39, 46, 73]\nInput: [12, 53, 42, 6, 3, 13, 45]\nOutput: [87, 46, 57, 93, 96, 86, 54]\nInput: [97, 94, 36, 36, 50, 59, 16, 36]\nOutput: [2, 5, 63, 63, 49, 40, 83, 63]\nInput: [49, 16, 91, 4, 38, 23, 87, 75]\nOutput: [50, 83, 8, 95, 61, 76, 12, 24]\nInput: [66, 16, 30, 15, 42, 72]\nOutput: [33, 83, 69, 84, 57, 27]\nInput: [74, 79, 49, 59, 40, 52, 17]\nOutput: [25, 20, 50, 40, 59, 47, 82]\nInput: [8, 63, 43, 71, 34, 77]\nOutput: [91, 36, 56, 28, 65, 22]\nInput: [0, 65, 84, 86, 45, 10, 96]\nOutput: [99, 34, 15, 13, 54, 89, 3]\nInput: [92, 83, 57, 44, 79, 15, 61, 3]\nOutput: [7, 16, 42, 55, 20, 84, 38, 96]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to find rule mapping each input integer to output integer. Likely some transformation like (a * something + b) mod 100? Since outputs are 0-99. Let's test: For first pair: 97 -> 2. So maybe (100 - 97) = 3 not 2. Maybe (a*? + ?) mod 100.\n\nCheck mapping: 97->2, 47->52, 97->2 again, 40->59, 7->92, 6->93, 86->13.\n\nLet's compute maybe output = (a * k) % 100? Let's try find k such that 97*k %100 =2 => 97k \u22612 mod100. 97 \u2261 -3 mod100. So -3k \u22612 => 3k \u2261 -2 \u226198 => k \u2261 98*inv3 mod100. Inverse of 3 mod100 is 67 because 3*67=201\u22611. So k \u226198*67=6566 \u226166 mod100. So k=66 works? Check 47*66=3102 %100 =2? 3102%100=2 indeed! But output for 47 is 52, not 2. So not simple multiplication.\n\nMaybe output = (a xor something) or complement? Let's compute 97 xor 95? 97 xor 95 = 62. Not 2.\n\nMaybe output = (a + reverse digits) mod100? 97 reversed 79, sum 176 mod100=76 not 2.\n\nMaybe output = (a * a) % 100? 97^2=9409%100=9 not 2. 47^2=2209%100=9 not 52.\n\nMaybe output = (a * 2 + something) mod100? 97*2=194%100=94 not 2.\n\nMaybe output = (100 - a) * something? Not.\n\nLet's examine multiple pairs to deduce pattern. Let's list mapping pairs across all examples.\n\nI'll compile pairs:\n\nFrom first:\n97->2\n47->52\n40->59\n7->92\n6->93\n86->13\n\nSecond:\n53->46\n86->13 (again)\n1->98\n60->39\n53->46 (again)\n26->73\n\nThird:\n12->87\n53->46 (again)\n42->57\n6->93 (again)\n3->96\n13->86\n45->54\n\nFourth:\n97->2 (again)\n94->5\n36->63 (appears three times)\n36->63\n50->49\n59->40\n16->83\n36->63\n\nFifth:\n49->50\n16->83 (again)\n91->8\n4->95\n38->61\n23->76\n87->12\n75->24\n\nSixth:\n66->33\n16->83 (again)\n30->69\n15->84\n42->57 (again)\n72->27\n\nSeventh:\n74->25\n79->20\n49->50 (again)\n59->40 (again)\n40->59 (again)\n52->47\n17->82\n\nEighth:\n8->91\n63->36\n43->56\n71->28\n34->65\n77->22\n\nNinth:\n0->99\n65->34\n84->15\n86->13 (again)\n45->54 (again)\n10->89\n96->3\n\nTenth:\n92->7\n83->16\n57->42\n44->55\n79->20 (again)\n15->84 (again)\n61->38\n3->96 (again)\n\nObservations: Many inputs map consistently across examples: e.g., 86->13 always, 53->46 always, 6->93 always, 16->83 always, 42->57 always, 59->40 always, 40->59 (swap), 49->50, 79->20, 15->84, 3->96, 45->54, 36->63, 94->5, 0->99, 97->2, 1->98, 2? not present, etc.\n\nSeems like a simple bijection on 0-99 maybe defined by some permutation. Could be something like output = (a * 33) % 101? Not.\n\nLet's see if mapping is maybe output = (a + 2) reversed? Not.\n\nCheck pattern: 0->99, 1->98, 2? maybe 97? 3->96, 4->95, 5? maybe 94? Indeed 94->5 (but 5 maps to ? not given). Wait 94->5 suggests maybe output = (99 - a) ??? Let's test: 0->99 matches 99-0=99. 1->98 matches 99-1=98. 2 would map to 97 (not observed). 3->96 matches 99-3=96. 4->95 matches 99-4=95. 5 would map to 94 (not observed). 94->5 matches 99-94=5. 97->2 matches 99-97=2. 86->13 matches 99-86=13. 53->46 matches 99-53=46. 6->93 matches 99-6=93. 7->92 matches 99-7=92. 8->91 matches 99-8=91. 9 would map to 90 (not observed). 10->89 matches 99-10=89. 12->87 matches 99-12=87. 13->86 matches 99-13=86. 14 would map to 85 (not observed). 15->84 matches 99-15=84. 16->83 matches 99-16=83. 17->82 matches 99-17=82. 18 would map to 81 (not observed). 20->79? Wait we have 79->20, which is 99-79=20. Yes matches. 25? Not observed. 26->73 matches 99-26=73. 30->69 matches 99-30=69. 31 would map to 68 (not observed). 33? Not observed. 34->65 matches 99-34=65. 36->63 matches 99-36=63. 38->61 matches 99-38=61. 40->59 matches 99-40=59. 41 would map to 58 (not observed). 42->57 matches 99-42=57. 43->56 matches 99-43=56. 44->55 matches 99-44=55. 45->54 matches 99-45=54. 46 would map to 53 (not observed). 47->52 matches 99-47=52. 48 would map to 51 (not observed). 49->50 matches 99-49=50. 50->49 matches 99-50=49. 52->47 matches 99-52=47. 53->46 already. 54 would map to 45 (not observed). 55 would map to 44 (not observed). 56 would map to 43 (not observed). 57->42 matches 99-57=42. 58 would map to 41 (not observed). 59->40 matches 99-59=40. 60->39 matches 99-60=39. 61->38 matches 99-61=38. 62 would map to 37 (not observed). 63->36 matches 99-63=36. 64 would map to 35 (not observed). 65->34 matches 99-65=34. 66->33 matches 99-66=33. 67 would map to 32 (not observed). 68 would map to 31 (not observed). 69 would map to 30 (not observed). 70 would map to 29 (not observed). 71->28 matches 99-71=28. 72->27 matches 99-72=27. 73 would map to 26 (not observed). 74->25 matches 99-74=25. 75->24 matches 99-75=24. 76 would map to 23 (not observed). 77->22 matches 99-77=22. 78 would map to 21 (not observed). 79->20 matches. 80 would map to 19 (not observed). 81 would map to 18 (not observed). 82 would map to 17 (not observed). 83->16 matches 99-83=16. 84->15 matches 99-84=15. 85 would map to 14 (not observed). 86->13 matches. 87->12 matches 99-87=12. 88 would map to 11 (not observed). 89 would map to 10 (not observed). 90 would map to 9 (not observed). 91->8 matches 99-91=8. 92->7 matches 99-92=7. 93 would map to 6 (not observed). 94->5 matches. 95 would map to 4 (not observed). 96->3 matches 99-96=3. 97->2 matches. 98 would map to 1 (not observed). 99 would map to 0 (not observed).\n\nThus rule is simply output = 99 - input. Perfect! All given pairs match.\n\nThus function: return [99 - i for i in x] (assuming x list). Provide explanation.\n\nNow produce answer.assistantfinal<reasoning>\nAll given input\u2011output pairs follow the same simple relationship: each output is the complement of the input with respect to 99.  \nFor every element\u202f`a` in the input list, the corresponding output is `99 - a`.  \nImplementing this for a list is straightforward with a list comprehension.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    return [99 - a for a in x]\n```\n</ans>",
+                "Prediction": "def fn(x):\n    return [99 - a for a in x]",
+                "Reasoning": "All given input\u2011output pairs follow the same simple relationship: each output is the complement of the input with respect to 99.  \nFor every element\u202f`a` in the input list, the corresponding output is `99 - a`.  \nImplementing this for a list is straightforward with a list comprehension.",
+                "TokenUsage": {
+                    "InputTokens": 629,
+                    "OutputTokens": 2183,
+                    "TotalTokens": 2812,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 629,
+                    "KnownOutputTokens": 2183,
+                    "Calls": [
+                        {
+                            "InputTokens": 629,
+                            "OutputTokens": 2183,
+                            "TotalTokens": 2812,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "policy": "bounded_search_no_counterexample_v1",
+                    "guarantee": "heuristic_not_global_proof",
+                    "symbolic_status": "unsupported",
+                    "symbolic_domain": {
+                        "length_min": 3,
+                        "length_max": 8,
+                        "element_min": 0,
+                        "element_max": 100
+                    },
+                    "concrete_examples_checked": 532,
+                    "concrete_disagreements": 0,
+                    "symbolic_error": null
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 10,
+                    "correct": 10,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 10,
+                "CurrentGuess": "def fn(x):\n    return [99 - a for a in x]",
+                "CurrentGuessReasoning": "All given input\u2011output pairs follow the same simple relationship: each output is the complement of the input with respect to 99.  \nFor every element\u202f`a` in the input list, the corresponding output is `99 - a`.  \nImplementing this for a list is straightforward with a list comprehension.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [97, 47, 97, 40, 7, 6, 86]\nOutput: [2, 52, 2, 59, 92, 93, 13]\nInput: [53, 86, 1, 60, 53, 26]\nOutput: [46, 13, 98, 39, 46, 73]\nInput: [12, 53, 42, 6, 3, 13, 45]\nOutput: [87, 46, 57, 93, 96, 86, 54]\nInput: [97, 94, 36, 36, 50, 59, 16, 36]\nOutput: [2, 5, 63, 63, 49, 40, 83, 63]\nInput: [49, 16, 91, 4, 38, 23, 87, 75]\nOutput: [50, 83, 8, 95, 61, 76, 12, 24]\nInput: [66, 16, 30, 15, 42, 72]\nOutput: [33, 83, 69, 84, 57, 27]\nInput: [74, 79, 49, 59, 40, 52, 17]\nOutput: [25, 20, 50, 40, 59, 47, 82]\nInput: [8, 63, 43, 71, 34, 77]\nOutput: [91, 36, 56, 28, 65, 22]\nInput: [0, 65, 84, 86, 45, 10, 96]\nOutput: [99, 34, 15, 13, 54, 89, 3]\nInput: [92, 83, 57, 44, 79, 15, 61, 3]\nOutput: [7, 16, 42, 55, 20, 84, 38, 96]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to find rule mapping each input integer to output integer. Likely some transformation like (a * something + b) mod 100? Since outputs are 0-99. Let's test: For first pair: 97 -> 2. So maybe (100 - 97) = 3 not 2. Maybe (a*? + ?) mod 100.\n\nCheck mapping: 97->2, 47->52, 97->2 again, 40->59, 7->92, 6->93, 86->13.\n\nLet's compute maybe output = (a * k) % 100? Let's try find k such that 97*k %100 =2 => 97k \u22612 mod100. 97 \u2261 -3 mod100. So -3k \u22612 => 3k \u2261 -2 \u226198 => k \u2261 98*inv3 mod100. Inverse of 3 mod100 is 67 because 3*67=201\u22611. So k \u226198*67=6566 \u226166 mod100. So k=66 works? Check 47*66=3102 %100 =2? 3102%100=2 indeed! But output for 47 is 52, not 2. So not simple multiplication.\n\nMaybe output = (a xor something) or complement? Let's compute 97 xor 95? 97 xor 95 = 62. Not 2.\n\nMaybe output = (a + reverse digits) mod100? 97 reversed 79, sum 176 mod100=76 not 2.\n\nMaybe output = (a * a) % 100? 97^2=9409%100=9 not 2. 47^2=2209%100=9 not 52.\n\nMaybe output = (a * 2 + something) mod100? 97*2=194%100=94 not 2.\n\nMaybe output = (100 - a) * something? Not.\n\nLet's examine multiple pairs to deduce pattern. Let's list mapping pairs across all examples.\n\nI'll compile pairs:\n\nFrom first:\n97->2\n47->52\n40->59\n7->92\n6->93\n86->13\n\nSecond:\n53->46\n86->13 (again)\n1->98\n60->39\n53->46 (again)\n26->73\n\nThird:\n12->87\n53->46 (again)\n42->57\n6->93 (again)\n3->96\n13->86\n45->54\n\nFourth:\n97->2 (again)\n94->5\n36->63 (appears three times)\n36->63\n50->49\n59->40\n16->83\n36->63\n\nFifth:\n49->50\n16->83 (again)\n91->8\n4->95\n38->61\n23->76\n87->12\n75->24\n\nSixth:\n66->33\n16->83 (again)\n30->69\n15->84\n42->57 (again)\n72->27\n\nSeventh:\n74->25\n79->20\n49->50 (again)\n59->40 (again)\n40->59 (again)\n52->47\n17->82\n\nEighth:\n8->91\n63->36\n43->56\n71->28\n34->65\n77->22\n\nNinth:\n0->99\n65->34\n84->15\n86->13 (again)\n45->54 (again)\n10->89\n96->3\n\nTenth:\n92->7\n83->16\n57->42\n44->55\n79->20 (again)\n15->84 (again)\n61->38\n3->96 (again)\n\nObservations: Many inputs map consistently across examples: e.g., 86->13 always, 53->46 always, 6->93 always, 16->83 always, 42->57 always, 59->40 always, 40->59 (swap), 49->50, 79->20, 15->84, 3->96, 45->54, 36->63, 94->5, 0->99, 97->2, 1->98, 2? not present, etc.\n\nSeems like a simple bijection on 0-99 maybe defined by some permutation. Could be something like output = (a * 33) % 101? Not.\n\nLet's see if mapping is maybe output = (a + 2) reversed? Not.\n\nCheck pattern: 0->99, 1->98, 2? maybe 97? 3->96, 4->95, 5? maybe 94? Indeed 94->5 (but 5 maps to ? not given). Wait 94->5 suggests maybe output = (99 - a) ??? Let's test: 0->99 matches 99-0=99. 1->98 matches 99-1=98. 2 would map to 97 (not observed). 3->96 matches 99-3=96. 4->95 matches 99-4=95. 5 would map to 94 (not observed). 94->5 matches 99-94=5. 97->2 matches 99-97=2. 86->13 matches 99-86=13. 53->46 matches 99-53=46. 6->93 matches 99-6=93. 7->92 matches 99-7=92. 8->91 matches 99-8=91. 9 would map to 90 (not observed). 10->89 matches 99-10=89. 12->87 matches 99-12=87. 13->86 matches 99-13=86. 14 would map to 85 (not observed). 15->84 matches 99-15=84. 16->83 matches 99-16=83. 17->82 matches 99-17=82. 18 would map to 81 (not observed). 20->79? Wait we have 79->20, which is 99-79=20. Yes matches. 25? Not observed. 26->73 matches 99-26=73. 30->69 matches 99-30=69. 31 would map to 68 (not observed). 33? Not observed. 34->65 matches 99-34=65. 36->63 matches 99-36=63. 38->61 matches 99-38=61. 40->59 matches 99-40=59. 41 would map to 58 (not observed). 42->57 matches 99-42=57. 43->56 matches 99-43=56. 44->55 matches 99-44=55. 45->54 matches 99-45=54. 46 would map to 53 (not observed). 47->52 matches 99-47=52. 48 would map to 51 (not observed). 49->50 matches 99-49=50. 50->49 matches 99-50=49. 52->47 matches 99-52=47. 53->46 already. 54 would map to 45 (not observed). 55 would map to 44 (not observed). 56 would map to 43 (not observed). 57->42 matches 99-57=42. 58 would map to 41 (not observed). 59->40 matches 99-59=40. 60->39 matches 99-60=39. 61->38 matches 99-61=38. 62 would map to 37 (not observed). 63->36 matches 99-63=36. 64 would map to 35 (not observed). 65->34 matches 99-65=34. 66->33 matches 99-66=33. 67 would map to 32 (not observed). 68 would map to 31 (not observed). 69 would map to 30 (not observed). 70 would map to 29 (not observed). 71->28 matches 99-71=28. 72->27 matches 99-72=27. 73 would map to 26 (not observed). 74->25 matches 99-74=25. 75->24 matches 99-75=24. 76 would map to 23 (not observed). 77->22 matches 99-77=22. 78 would map to 21 (not observed). 79->20 matches. 80 would map to 19 (not observed). 81 would map to 18 (not observed). 82 would map to 17 (not observed). 83->16 matches 99-83=16. 84->15 matches 99-84=15. 85 would map to 14 (not observed). 86->13 matches. 87->12 matches 99-87=12. 88 would map to 11 (not observed). 89 would map to 10 (not observed). 90 would map to 9 (not observed). 91->8 matches 99-91=8. 92->7 matches 99-92=7. 93 would map to 6 (not observed). 94->5 matches. 95 would map to 4 (not observed). 96->3 matches 99-96=3. 97->2 matches. 98 would map to 1 (not observed). 99 would map to 0 (not observed).\n\nThus rule is simply output = 99 - input. Perfect! All given pairs match.\n\nThus function: return [99 - i for i in x] (assuming x list). Provide explanation.\n\nNow produce answer.assistantfinal<reasoning>\nAll given input\u2011output pairs follow the same simple relationship: each output is the complement of the input with respect to 99.  \nFor every element\u202f`a` in the input list, the corresponding output is `99 - a`.  \nImplementing this for a list is straightforward with a list comprehension.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    return [99 - a for a in x]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    return [99 - a for a in x]",
+                        "Reasoning": "All given input\u2011output pairs follow the same simple relationship: each output is the complement of the input with respect to 99.  \nFor every element\u202f`a` in the input list, the corresponding output is `99 - a`.  \nImplementing this for a list is straightforward with a list comprehension.",
+                        "TokenUsage": {
+                            "InputTokens": 629,
+                            "OutputTokens": 2183,
+                            "TotalTokens": 2812,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "policy": "bounded_search_no_counterexample_v1",
+                            "guarantee": "heuristic_not_global_proof",
+                            "symbolic_status": "unsupported",
+                            "symbolic_domain": {
+                                "length_min": 3,
+                                "length_max": 8,
+                                "element_min": 0,
+                                "element_max": 100
+                            },
+                            "concrete_examples_checked": 532,
+                            "concrete_disagreements": 0,
+                            "symbolic_error": null
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 10,
+                            "correct": 10,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true
+                        }
+                    }
+                ],
+                "InputTokens": 629,
+                "OutputTokens": 2183,
+                "Counterexamples": [],
+                "TrainingExampleSource": "scheduled",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to find rule mapping each input integer to output integer. Likely some transformation like (a * something + b) mod 100? Since outputs are 0-99. Let's test: For first pair: 97 -> 2. So maybe (100 - 97) = 3 not 2. Maybe (a*? + ?) mod 100.\n\nCheck mapping: 97->2, 47->52, 97->2 again, 40->59, 7->92, 6->93, 86->13.\n\nLet's compute maybe output = (a * k) % 100? Let's try find k such that 97*k %100 =2 => 97k \u22612 mod100. 97 \u2261 -3 mod100. So -3k \u22612 => 3k \u2261 -2 \u226198 => k \u2261 98*inv3 mod100. Inverse of 3 mod100 is 67 because 3*67=201\u22611. So k \u226198*67=6566 \u226166 mod100. So k=66 works? Check 47*66=3102 %100 =2? 3102%100=2 indeed! But output for 47 is 52, not 2. So not simple multiplication.\n\nMaybe output = (a xor something) or complement? Let's compute 97 xor 95? 97 xor 95 = 62. Not 2.\n\nMaybe output = (a + reverse digits) mod100? 97 reversed 79, sum 176 mod100=76 not 2.\n\nMaybe output = (a * a) % 100? 97^2=9409%100=9 not 2. 47^2=2209%100=9 not 52.\n\nMaybe output = (a * 2 + something) mod100? 97*2=194%100=94 not 2.\n\nMaybe output = (100 - a) * something? Not.\n\nLet's examine multiple pairs to deduce pattern. Let's list mapping pairs across all examples.\n\nI'll compile pairs:\n\nFrom first:\n97->2\n47->52\n40->59\n7->92\n6->93\n86->13\n\nSecond:\n53->46\n86->13 (again)\n1->98\n60->39\n53->46 (again)\n26->73\n\nThird:\n12->87\n53->46 (again)\n42->57\n6->93 (again)\n3->96\n13->86\n45->54\n\nFourth:\n97->2 (again)\n94->5\n36->63 (appears three times)\n36->63\n50->49\n59->40\n16->83\n36->63\n\nFifth:\n49->50\n16->83 (again)\n91->8\n4->95\n38->61\n23->76\n87->12\n75->24\n\nSixth:\n66->33\n16->83 (again)\n30->69\n15->84\n42->57 (again)\n72->27\n\nSeventh:\n74->25\n79->20\n49->50 (again)\n59->40 (again)\n40->59 (again)\n52->47\n17->82\n\nEighth:\n8->91\n63->36\n43->56\n71->28\n34->65\n77->22\n\nNinth:\n0->99\n65->34\n84->15\n86->13 (again)\n45->54 (again)\n10->89\n96->3\n\nTenth:\n92->7\n83->16\n57->42\n44->55\n79->20 (again)\n15->84 (again)\n61->38\n3->96 (again)\n\nObservations: Many inputs map consistently across examples: e.g., 86->13 always, 53->46 always, 6->93 always, 16->83 always, 42->57 always, 59->40 always, 40->59 (swap), 49->50, 79->20, 15->84, 3->96, 45->54, 36->63, 94->5, 0->99, 97->2, 1->98, 2? not present, etc.\n\nSeems like a simple bijection on 0-99 maybe defined by some permutation. Could be something like output = (a * 33) % 101? Not.\n\nLet's see if mapping is maybe output = (a + 2) reversed? Not.\n\nCheck pattern: 0->99, 1->98, 2? maybe 97? 3->96, 4->95, 5? maybe 94? Indeed 94->5 (but 5 maps to ? not given). Wait 94->5 suggests maybe output = (99 - a) ??? Let's test: 0->99 matches 99-0=99. 1->98 matches 99-1=98. 2 would map to 97 (not observed). 3->96 matches 99-3=96. 4->95 matches 99-4=95. 5 would map to 94 (not observed). 94->5 matches 99-94=5. 97->2 matches 99-97=2. 86->13 matches 99-86=13. 53->46 matches 99-53=46. 6->93 matches 99-6=93. 7->92 matches 99-7=92. 8->91 matches 99-8=91. 9 would map to 90 (not observed). 10->89 matches 99-10=89. 12->87 matches 99-12=87. 13->86 matches 99-13=86. 14 would map to 85 (not observed). 15->84 matches 99-15=84. 16->83 matches 99-16=83. 17->82 matches 99-17=82. 18 would map to 81 (not observed). 20->79? Wait we have 79->20, which is 99-79=20. Yes matches. 25? Not observed. 26->73 matches 99-26=73. 30->69 matches 99-30=69. 31 would map to 68 (not observed). 33? Not observed. 34->65 matches 99-34=65. 36->63 matches 99-36=63. 38->61 matches 99-38=61. 40->59 matches 99-40=59. 41 would map to 58 (not observed). 42->57 matches 99-42=57. 43->56 matches 99-43=56. 44->55 matches 99-44=55. 45->54 matches 99-45=54. 46 would map to 53 (not observed). 47->52 matches 99-47=52. 48 would map to 51 (not observed). 49->50 matches 99-49=50. 50->49 matches 99-50=49. 52->47 matches 99-52=47. 53->46 already. 54 would map to 45 (not observed). 55 would map to 44 (not observed). 56 would map to 43 (not observed). 57->42 matches 99-57=42. 58 would map to 41 (not observed). 59->40 matches 99-59=40. 60->39 matches 99-60=39. 61->38 matches 99-61=38. 62 would map to 37 (not observed). 63->36 matches 99-63=36. 64 would map to 35 (not observed). 65->34 matches 99-65=34. 66->33 matches 99-66=33. 67 would map to 32 (not observed). 68 would map to 31 (not observed). 69 would map to 30 (not observed). 70 would map to 29 (not observed). 71->28 matches 99-71=28. 72->27 matches 99-72=27. 73 would map to 26 (not observed). 74->25 matches 99-74=25. 75->24 matches 99-75=24. 76 would map to 23 (not observed). 77->22 matches 99-77=22. 78 would map to 21 (not observed). 79->20 matches. 80 would map to 19 (not observed). 81 would map to 18 (not observed). 82 would map to 17 (not observed). 83->16 matches 99-83=16. 84->15 matches 99-84=15. 85 would map to 14 (not observed). 86->13 matches. 87->12 matches 99-87=12. 88 would map to 11 (not observed). 89 would map to 10 (not observed). 90 would map to 9 (not observed). 91->8 matches 99-91=8. 92->7 matches 99-92=7. 93 would map to 6 (not observed). 94->5 matches. 95 would map to 4 (not observed). 96->3 matches 99-96=3. 97->2 matches. 98 would map to 1 (not observed). 99 would map to 0 (not observed).\n\nThus rule is simply output = 99 - input. Perfect! All given pairs match.\n\nThus function: return [99 - i for i in x] (assuming x list). Provide explanation.\n\nNow produce answer.assistantfinal<reasoning>\nAll given input\u2011output pairs follow the same simple relationship: each output is the complement of the input with respect to 99.  \nFor every element\u202f`a` in the input list, the corresponding output is `99 - a`.  \nImplementing this for a list is straightforward with a list comprehension.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    return [99 - a for a in x]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    return [99 - a for a in x]",
+                        "Reasoning": "All given input\u2011output pairs follow the same simple relationship: each output is the complement of the input with respect to 99.  \nFor every element\u202f`a` in the input list, the corresponding output is `99 - a`.  \nImplementing this for a list is straightforward with a list comprehension.",
+                        "TokenUsage": {
+                            "InputTokens": 629,
+                            "OutputTokens": 2183,
+                            "TotalTokens": 2812,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_sequence_or_bounded_Python",
+    "TaskSettings": {
+        "list_setting": "paper_clean",
+        "n_train": 10,
+        "n_test": 10,
+        "noise_ratio": 0.0,
+        "hypothesis": "Python_fn_x",
+        "python_syntax": "standard_Python",
+        "prompt_variant": "base_with_reasoning_and_ans",
+        "method": "shared_CE_pipeline_not_paper_SRR",
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "c160",
+            "tier": "L2",
+            "level": 2,
+            "levels": 5,
+            "axis": "reference_syntax_complexity",
+            "proxy": true,
+            "features": {
+                "nodes": 16,
+                "loops": 0,
+                "conditions": 0,
+                "calls": 0,
+                "subscripts": 0,
+                "comprehensions": 1,
+                "score": 21,
+                "population_rank": 79
+            }
+        },
+        "TrainingPoolSize": 10,
+        "ScheduledTrainingBudget": 10,
+        "EvaluationPoolSize": 10,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+        ]
+    }
+}

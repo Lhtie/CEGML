@@ -1,26 +1,15 @@
-import torch
 import argparse
 import random
 import os
 import json
 import re
 import signal
-import numpy as np
-from tqdm import tqdm
 from types import SimpleNamespace
-from scheduling import round_schedule
+from scheduling import geometric_sizes, round_schedule
 from modeling.response import last_tag, all_tags
 
-from modeling.llm import is_vllm_model, load_model_and_tokenizer
-from tasks.rl import SimplyRegularLanguage, ExtRegularLanguage
-from learner import LearnerForICLGen
-from teacher import Teacher
-from dataset import generate_dataset
-from keysecrets import api_key
-from tasks.utils import dfa_accepts_ex
-from tasks.benchmarks import BenchmarkTask
+from tasks.benchmarks import BenchmarkTask, default_benchmark_ids
 from prompting.benchmarks import PROMPTS as BENCHMARK_PROMPTS, REGULARIZATION as BENCHMARK_REGULARIZATION
-from modeling.llm import run_model
 from modeling.usage import track_token_usage, response_usage, call_with_usage
 from prompting.rl import (
     AGENTIC_REFLECTION_INSTR,
@@ -55,13 +44,7 @@ def extract_reasoning(res):
     return last_tag(res, "reasoning")
 
 def log_scaling(total, start, scale_factor):
-    sizes = []
-    current = start
-    while current < total:
-        sizes.append(current)
-        current = int(current * scale_factor)
-    sizes.append(total)
-    return sizes
+    return geometric_sizes(total,start,scale_factor)
 
 def savejson(ctx, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -181,6 +164,7 @@ def build_candidate_repair_prompt(candidate_count=10):
 
 
 def build_retry_prompt(task, msg, train_ex, train_labels, max_examples=16, timeout_seconds=10):
+    from tasks.utils import dfa_accepts_ex
     previous_regex = msg.get("Prediction")
     previous_reasoning = msg.get("Reasoning")
 
@@ -455,11 +439,16 @@ def run_episode(
             if acc == 1.0:
                 break
 
+    final_evaluation = adapter.final_evaluation() if adapter is not None else None
     return {
         "epoch_results": epoch_results,
         "epochs_completed": len(epoch_results),
         "final_num_samples": summarize_label_counts(agg_train_labels),
-        "final_accuracy": accs[-1] if accs else 0.0,
+        "final_accuracy": (final_evaluation['final_accuracy'] if final_evaluation is not None
+                           else accs[-1] if accs else 0.0),
+        **({'oracle_accuracy': accs[-1] if accs else 0.0,
+            'final_hypothesis': final_evaluation['final_hypothesis']}
+           if final_evaluation is not None else {}),
         "current_guess": current_guess,
         "current_guess_reasoning": current_guess_reasoning
     }
@@ -468,13 +457,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--task_type", type=str, default="extrx", choices=["simplyrx", "extrx", "cryptography", "list_functions", "instruction_induction", "scan", "ilp"])
     parser.add_argument("--benchmark_id", type=str, default=None, help="Cipher family:row, list function ID, instruction task name, or SCAN split")
-    parser.add_argument("--crypto-ood-ratio", type=float, default=0.0)
+    parser.add_argument("--crypto-ood-ratio", type=float, default=0.0, help="Must be 0: published OOD training is disabled")
     parser.add_argument("--regex", type=str, default="[A-Za-z0-9#]*z[A-Za-z]*[A-Za-z0-9#]*")
     parser.add_argument("--max_length", type=int, default=32)
     parser.add_argument("--eval_max_length", type=int, default=32)
     parser.add_argument("--mkey", type=str, default="gpt5")
-    parser.add_argument("--tot_train_size",type=int,default=None,help="Benchmark default: full available training pool; positive value sets a cap")
+    parser.add_argument("--tot_train_size",type=int,default=None,help="Benchmark default: full pool (Crypto/List Functions generate 384); positive value sets generated training count or a data-pool cap")
     parser.add_argument("--eval_size", type=int, default=None, help="Benchmark: all test IO by default; regex: 32. Positive value explicitly limits supported tasks.")
+    parser.add_argument("--eval_batch_size",type=int,default=8,
+                        help="IO pairs per Instruction Induction eval judge call (default 8)")
     parser.add_argument("--start_size", type=int, default=3)
     parser.add_argument("--scale_factor", type=float, default=2.0)
     parser.add_argument("--seed", type=int, default=43)
@@ -525,6 +516,16 @@ def main(argv=None):
     parser.add_argument("--indir", type=str, default="datasets")
     parser.add_argument("--outdir", type=str, default="logs/opt_prompt")
     args = parser.parse_args(argv)
+    if args.eval_batch_size < 1:
+        parser.error("eval_batch_size must be positive")
+    if args.start_size < 1 or args.ce_start_size < 1 or args.rerun < 1 or args.retries < 1:
+        parser.error('start_size, ce_start_size, rerun and retries must be positive')
+    if args.ce_batch_size is not None and args.ce_batch_size < 1:
+        parser.error('ce_batch_size must be positive')
+    try:
+        log_scaling(1,1,args.scale_factor)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.rounds<0 or (args.ce_epochs is not None and args.ce_epochs<1):
         parser.error("rounds must be non-negative and ce_epochs must be positive")
     if args.task_type in BENCHMARK_PROMPTS:
@@ -537,6 +538,15 @@ def main(argv=None):
         args.eval_size = 32
     if args.ce_batch_size is None:
         args.ce_batch_size = 128
+
+    import numpy as np
+    import torch
+    from modeling.llm import is_vllm_model, load_model_and_tokenizer
+    from tasks.rl import SimplyRegularLanguage, ExtRegularLanguage
+    from learner import LearnerForICLGen
+    from teacher import Teacher
+    from dataset import generate_dataset
+    from keysecrets import api_key
 
     args.outdir = os.path.join(args.outdir, f"icl_gen_{args.task_type}")
     use_vllm = is_vllm_model(args.mkey)
@@ -645,19 +655,23 @@ def main(argv=None):
 
 def run_benchmark(args, model=None, tokenizer=None, response_fn=None):
     """Adapt benchmarks to the original regex run_episode controller."""
-    from benchmarks.episode import BenchmarkEpisodeAdapter
+    from tasks.benchmarks.utils import BenchmarkEpisodeAdapter
     import time
 
     print(f"[benchmark] starting {args.task_type}/{args.benchmark_id or '(default)'}", flush=True)
-    defaults = {"cryptography": "caesar:0", "list_functions": "c102",
-                "instruction_induction": "antonyms", "scan": "simple", "ilp": "even_succ"}
+    if response_fn is None:
+        from benchmarks.check import require_environment
+        require_environment([args.task_type],args.mkey,'icl_gen')
+    defaults = default_benchmark_ids()
     benchmark_id = args.benchmark_id or defaults[args.task_type]
     task_options = dict(crypto_setting=getattr(args, "crypto_setting", "paper"),
                         crypto_ood_ratio=getattr(args, "crypto_ood_ratio", 0.0))
     first_task = BenchmarkTask(args.task_type, benchmark_id, seed=args.seed,
-                               eval_size=args.eval_size, **task_options)
+                               eval_size=args.eval_size, train_size=args.tot_train_size, **task_options)
     print(f"[benchmark] data ready: train={len(first_task.train)}, test={len(first_task.eval)}", flush=True)
     if response_fn is None:
+        from modeling.llm import load_model_and_tokenizer, run_model
+        from keysecrets import api_key
         if model is None:
             print(f"[benchmark] loading model {args.mkey}", flush=True)
             started = time.monotonic()
@@ -667,6 +681,8 @@ def run_benchmark(args, model=None, tokenizer=None, response_fn=None):
 
     def logged_response(prompt):
         stage = 'oracle LLM' if prompt.startswith(('You are checking', 'You are the teacher oracle')) else 'candidate generation'
+        if prompt.startswith('You are the IO-pair acceptance judge'):
+            stage = 'eval judge'
         print(f"[benchmark] {stage} started; prompt_chars={len(prompt)}", flush=True)
         started = time.monotonic()
         response = call_with_usage(response_fn, prompt)
@@ -683,13 +699,14 @@ def run_benchmark(args, model=None, tokenizer=None, response_fn=None):
     safe_id = re.sub(r"[^A-Za-z0-9_.-]", "_", benchmark_id) + getattr(first_task, "log_suffix", "")
     path = os.path.join(outdir, f"{safe_id}.json")
     results = {"task_type": args.task_type, "benchmark_id": benchmark_id,
-               "pipeline": "regex_run_episode", "runs": []}
+               "pipeline": "regex_run_episode", "runs": [], "summary": {}}
     for runid in range(args.rerun):
         task = (first_task if runid == 0 else BenchmarkTask(args.task_type, benchmark_id,
-                seed=args.seed + runid, eval_size=args.eval_size, **task_options))
+                seed=args.seed + runid, eval_size=args.eval_size, train_size=args.tot_train_size, **task_options))
         results["oracle"] = task.oracle_name
         if getattr(task, "task_settings", None):
             results["TaskSettings"] = task.task_settings
+            results.setdefault("RunTaskSettings", {})[f"run-{runid}"] = task.task_settings
         train = list(task.train)
         if getattr(task, "shuffle_training", True):
             random.Random(args.seed + runid).shuffle(train)
@@ -743,30 +760,49 @@ def run_benchmark(args, model=None, tokenizer=None, response_fn=None):
                 f"[benchmark] candidate extraction finished ({time.monotonic() - started:.3f}s)",
                 flush=True,
             )
-            return {
-                "Prompt": prompt,
-                "Response": response,
-                "Prediction": prediction,
-                "Reasoning": reasoning,
-                "TokenUsage": response_usage(response),
+            evaluations = adapter.evaluate_generated_hypotheses(prediction)
+            message = {
+                "Prompt": prompt, "Response": response, "Prediction": prediction,
+                "Reasoning": reasoning, "TokenUsage": response_usage(response),
             }
+            if isinstance(prediction, list):
+                message['CandidateEvaluations'] = [
+                    {'CandidateIndex': entry['CandidateIndex'], 'scoreEvalSet': entry['scoreEvalSet'],
+                     'EvaluationComplete': entry['EvaluationDetails'].get('evaluation_complete', False)}
+                    for entry in evaluations]
+            elif evaluations:
+                message.update({key: value for key, value in evaluations[-1].items()
+                                if key not in {'Prediction', 'CandidateIndex'}})
+            return message
 
         def on_retry(epoch, msgs):
             # Same incremental checkpoint callback as the regex entry point.
             partial = {"epoch": epoch, "Logs": msgs, "InProgress": True}
             results["runs"] = results["runs"][:runid] + [logs + [partial]]
+            results['summary'][f'run-{runid}'] = adapter.final_evaluation()
             savejson(results, path)
 
         def on_epoch_end(epoch, epoch_result):
             logs.append(adapter.epoch_record(epoch, epoch_result))
             results["runs"] = results["runs"][:runid] + [logs]
+            results['summary'][f'run-{runid}'] = adapter.final_evaluation()
             savejson(results, path)
 
-        run_episode(config=config, task=task, data=data, teacher=adapter,
+        episode_result = run_episode(config=config, task=task, data=data, teacher=adapter,
                     prompt_template=getattr(task, "prompt_template", BENCHMARK_PROMPTS[args.task_type]), prompt_kwargs={},
                     generate_fn=generate_fn, on_retry=on_retry, on_epoch_end=on_epoch_end,
                     adapter=adapter)
+        final = adapter.final_evaluation()
+        final.update(epochs=episode_result['epochs_completed'],
+                     final_num_samples=episode_result['final_num_samples'],
+                     oracle_accuracy=episode_result['oracle_accuracy'])
+        results['summary'][f'run-{runid}'] = final
+        if logs:
+            logs[-1]['FinalHypothesis'] = final['final_hypothesis']
+            logs[-1]['FinalAccuracy'] = final['final_accuracy']
         results["runs"] = results["runs"][:runid] + [logs]
+        print(f"[benchmark] final eval accuracy={final['final_accuracy']}", flush=True)
+        savejson(results, path)
     savejson(results, path)
     return results
 

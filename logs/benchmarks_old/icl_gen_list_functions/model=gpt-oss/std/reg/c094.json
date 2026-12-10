@@ -1,0 +1,174 @@
+{
+    "task_type": "list_functions",
+    "benchmark_id": "c094",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [10, 46, 34, 46, 0]\nOutput: [34, 46, 10, 46, 0]\nInput: [14, 25, 4, 6, 48, 36, 61]\nOutput: [4, 6, 14, 25, 48, 36, 61]\nInput: [47, 61, 29, 26, 1, 68]\nOutput: [29, 26, 47, 61, 1, 68]\nInput: [37, 61, 10, 69, 27, 76, 99]\nOutput: [10, 69, 37, 61, 27, 76, 99]\nInput: [87, 62, 36, 84, 49, 86, 19]\nOutput: [36, 84, 87, 62, 49, 86, 19]\nInput: [70, 43, 6, 2, 72, 6]\nOutput: [6, 2, 70, 43, 72, 6]\nInput: [84, 23, 93, 50, 73]\nOutput: [93, 50, 84, 23, 73]\nInput: [49, 41, 35, 82, 61]\nOutput: [35, 82, 49, 41, 61]\nInput: [28, 38, 68, 37, 14, 21]\nOutput: [68, 37, 28, 38, 14, 21]\nInput: [32, 12, 84, 18, 22, 24]\nOutput: [84, 18, 32, 12, 22, 24]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nInput1: [10,46,34,46,0] -> Output [34,46,10,46,0]\nSeems like first three elements rearranged: original order: 10,46,34. Output first three: 34,46,10. That's like swapping first and third? Actually output: positions: 0->34 (original index2), 1->46 (original index1), 2->10 (original index0). So first three reversed? Not exactly reversed (would be 34,46,10) yes that's reversed order of first three elements. So first three reversed, rest unchanged (46,0). Indeed original indices 3,4 remain same.\n\nCheck Input2: [14,25,4,6,48,36,61] -> Output [4,6,14,25,48,36,61]\nFirst four? Let's see: original first four: 14,25,4,6. Output first four: 4,6,14,25. That's like rotate left by 2? Actually reversed first four? Reverse of [14,25,4,6] is [6,4,25,14] not match. Maybe they reversed first two pairs? Let's examine pattern: they swapped first two with next two? Input: [a,b,c,d,...] Output: [c,d,a,b,...]. Yes that matches: a=14,b=25,c=4,d=6 => output c,d,a,b. So they moved the first two elements to after the next two. That's like swapping the first two with the next two (block swap of size 2). For first example, block size maybe 1? Actually first example: [10,46,34,46,0] -> output [34,46,10,46,0]. Here we have a=10,b=46,c=34. There's only three elements before the rest. Could be block swap of size 1? That would be swap first element with next one? Not match. Let's think: maybe rule is to sort the first half? Not.\n\nLet's test other examples.\n\nInput3: [47,61,29,26,1,68] -> Output [29,26,47,61,1,68]\nHere first four: 47,61,29,26 -> output 29,26,47,61. That's again swapping first two with next two (block size 2). Yes.\n\nInput4: [37,61,10,69,27,76,99] -> Output [10,69,37,61,27,76,99]\nFirst four: 37,61,10,69 -> output 10,69,37,61. Same pattern.\n\nInput5: [87,62,36,84,49,86,19] -> Output [36,84,87,62,49,86,19]\nFirst four: 87,62,36,84 -> output 36,84,87,62. Same.\n\nInput6: [70,43,6,2,72,6] -> Output [6,2,70,43,72,6]\nFirst four: 70,43,6,2 -> output 6,2,70,43. Same.\n\nInput7: [84,23,93,50,73] -> Output [93,50,84,23,73]\nFirst four: 84,23,93,50 -> output 93,50,84,23. Same.\n\nInput8: [49,41,35,82,61] -> Output [35,82,49,41,61]\nFirst four: 49,41,35,82 -> output 35,82,49,41. Same.\n\nInput9: [28,38,68,37,14,21] -> Output [68,37,28,38,14,21]\nFirst four: 28,38,68,37 -> output 68,37,28,38. Same.\n\nInput10: [32,12,84,18,22,24] -> Output [84,18,32,12,22,24]\nFirst four: 32,12,84,18 -> output 84,18,32,12. Same.\n\nThus rule: For list length >=4, swap the first two elements with the next two elements (i.e., reorder as x[2], x[3], x[0], x[1], then the rest unchanged). For length 5, works. For length 6, works. For length 7, works. For length 3? Example1 length 5 but first three? Wait first example length 5: [10,46,34,46,0] output [34,46,10,46,0]. That's not swapping first two with next two because there are only three before the rest? Actually there are 5 elements, but pattern would be swap first two with next two: would need at least 4 elements. Input1 has 5 elements, but first four are 10,46,34,46. Swapping first two with next two would give [34,46,10,46,0] which matches output! Let's test: first four: 10,46,34,46 -> after swap: 34,46,10,46. Yes output matches. So rule holds for first example as well. Good.\n\nThus rule: For any list with length >=4, produce new list where elements at indices 0,1,2,3 are reordered to 2,3,0,1; rest unchanged. If length <4? Not given. We'll implement accordingly.\n\nEdge cases: length exactly 4: just reorder as described. length 5+ same.\n\nImplementation: def fn(x): return x[2:4] + x[0:2] + x[4:]\n\nThat's it.\n\nNow produce answer with reasoning and ans tags.assistantfinal<reasoning>\nAll given examples keep the elements from index\u202f4 onward unchanged.  \nThe first four elements are reordered from `[a, b, c, d]` to `[c, d, a, b]`, i.e. the block of the first two elements is swapped with the following two\u2011element block.  \n\nTherefore the transformation can be expressed as:\n\n```\nnew = x[2:4] + x[0:2] + x[4:]\n```\n\nwhich works for any list with length\u202f\u2265\u202f4 (shorter lists can be returned unchanged).\n\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    # If the list has fewer than 4 elements, return it unchanged\n    if len(x) < 4:\n        return x[:]\n    # Swap the first two elements with the next two\n    return x[2:4] + x[0:2] + x[4:]\n```\n</ans>",
+                "Prediction": "def fn(x):\n    # If the list has fewer than 4 elements, return it unchanged\n    if len(x) < 4:\n        return x[:]\n    # Swap the first two elements with the next two\n    return x[2:4] + x[0:2] + x[4:]",
+                "Reasoning": "All given examples keep the elements from index\u202f4 onward unchanged.  \nThe first four elements are reordered from `[a, b, c, d]` to `[c, d, a, b]`, i.e. the block of the first two elements is swapped with the following two\u2011element block.  \n\nTherefore the transformation can be expressed as:\n\n```\nnew = x[2:4] + x[0:2] + x[4:]\n```\n\nwhich works for any list with length\u202f\u2265\u202f4 (shorter lists can be returned unchanged).",
+                "TokenUsage": {
+                    "InputTokens": 569,
+                    "OutputTokens": 1471,
+                    "TotalTokens": 2040,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 569,
+                    "KnownOutputTokens": 1471,
+                    "Calls": [
+                        {
+                            "InputTokens": 569,
+                            "OutputTokens": 1471,
+                            "TotalTokens": 2040,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "policy": "bounded_search_no_counterexample_v1",
+                    "guarantee": "heuristic_not_global_proof",
+                    "symbolic_status": "unsupported",
+                    "symbolic_domain": {
+                        "length_min": 3,
+                        "length_max": 8,
+                        "element_min": 0,
+                        "element_max": 100
+                    },
+                    "concrete_examples_checked": 440,
+                    "concrete_disagreements": 0,
+                    "symbolic_error": null
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 10,
+                    "correct": 10,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 10,
+                "CurrentGuess": "def fn(x):\n    # If the list has fewer than 4 elements, return it unchanged\n    if len(x) < 4:\n        return x[:]\n    # Swap the first two elements with the next two\n    return x[2:4] + x[0:2] + x[4:]",
+                "CurrentGuessReasoning": "All given examples keep the elements from index\u202f4 onward unchanged.  \nThe first four elements are reordered from `[a, b, c, d]` to `[c, d, a, b]`, i.e. the block of the first two elements is swapped with the following two\u2011element block.  \n\nTherefore the transformation can be expressed as:\n\n```\nnew = x[2:4] + x[0:2] + x[4:]\n```\n\nwhich works for any list with length\u202f\u2265\u202f4 (shorter lists can be returned unchanged).",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [10, 46, 34, 46, 0]\nOutput: [34, 46, 10, 46, 0]\nInput: [14, 25, 4, 6, 48, 36, 61]\nOutput: [4, 6, 14, 25, 48, 36, 61]\nInput: [47, 61, 29, 26, 1, 68]\nOutput: [29, 26, 47, 61, 1, 68]\nInput: [37, 61, 10, 69, 27, 76, 99]\nOutput: [10, 69, 37, 61, 27, 76, 99]\nInput: [87, 62, 36, 84, 49, 86, 19]\nOutput: [36, 84, 87, 62, 49, 86, 19]\nInput: [70, 43, 6, 2, 72, 6]\nOutput: [6, 2, 70, 43, 72, 6]\nInput: [84, 23, 93, 50, 73]\nOutput: [93, 50, 84, 23, 73]\nInput: [49, 41, 35, 82, 61]\nOutput: [35, 82, 49, 41, 61]\nInput: [28, 38, 68, 37, 14, 21]\nOutput: [68, 37, 28, 38, 14, 21]\nInput: [32, 12, 84, 18, 22, 24]\nOutput: [84, 18, 32, 12, 22, 24]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nInput1: [10,46,34,46,0] -> Output [34,46,10,46,0]\nSeems like first three elements rearranged: original order: 10,46,34. Output first three: 34,46,10. That's like swapping first and third? Actually output: positions: 0->34 (original index2), 1->46 (original index1), 2->10 (original index0). So first three reversed? Not exactly reversed (would be 34,46,10) yes that's reversed order of first three elements. So first three reversed, rest unchanged (46,0). Indeed original indices 3,4 remain same.\n\nCheck Input2: [14,25,4,6,48,36,61] -> Output [4,6,14,25,48,36,61]\nFirst four? Let's see: original first four: 14,25,4,6. Output first four: 4,6,14,25. That's like rotate left by 2? Actually reversed first four? Reverse of [14,25,4,6] is [6,4,25,14] not match. Maybe they reversed first two pairs? Let's examine pattern: they swapped first two with next two? Input: [a,b,c,d,...] Output: [c,d,a,b,...]. Yes that matches: a=14,b=25,c=4,d=6 => output c,d,a,b. So they moved the first two elements to after the next two. That's like swapping the first two with the next two (block swap of size 2). For first example, block size maybe 1? Actually first example: [10,46,34,46,0] -> output [34,46,10,46,0]. Here we have a=10,b=46,c=34. There's only three elements before the rest. Could be block swap of size 1? That would be swap first element with next one? Not match. Let's think: maybe rule is to sort the first half? Not.\n\nLet's test other examples.\n\nInput3: [47,61,29,26,1,68] -> Output [29,26,47,61,1,68]\nHere first four: 47,61,29,26 -> output 29,26,47,61. That's again swapping first two with next two (block size 2). Yes.\n\nInput4: [37,61,10,69,27,76,99] -> Output [10,69,37,61,27,76,99]\nFirst four: 37,61,10,69 -> output 10,69,37,61. Same pattern.\n\nInput5: [87,62,36,84,49,86,19] -> Output [36,84,87,62,49,86,19]\nFirst four: 87,62,36,84 -> output 36,84,87,62. Same.\n\nInput6: [70,43,6,2,72,6] -> Output [6,2,70,43,72,6]\nFirst four: 70,43,6,2 -> output 6,2,70,43. Same.\n\nInput7: [84,23,93,50,73] -> Output [93,50,84,23,73]\nFirst four: 84,23,93,50 -> output 93,50,84,23. Same.\n\nInput8: [49,41,35,82,61] -> Output [35,82,49,41,61]\nFirst four: 49,41,35,82 -> output 35,82,49,41. Same.\n\nInput9: [28,38,68,37,14,21] -> Output [68,37,28,38,14,21]\nFirst four: 28,38,68,37 -> output 68,37,28,38. Same.\n\nInput10: [32,12,84,18,22,24] -> Output [84,18,32,12,22,24]\nFirst four: 32,12,84,18 -> output 84,18,32,12. Same.\n\nThus rule: For list length >=4, swap the first two elements with the next two elements (i.e., reorder as x[2], x[3], x[0], x[1], then the rest unchanged). For length 5, works. For length 6, works. For length 7, works. For length 3? Example1 length 5 but first three? Wait first example length 5: [10,46,34,46,0] output [34,46,10,46,0]. That's not swapping first two with next two because there are only three before the rest? Actually there are 5 elements, but pattern would be swap first two with next two: would need at least 4 elements. Input1 has 5 elements, but first four are 10,46,34,46. Swapping first two with next two would give [34,46,10,46,0] which matches output! Let's test: first four: 10,46,34,46 -> after swap: 34,46,10,46. Yes output matches. So rule holds for first example as well. Good.\n\nThus rule: For any list with length >=4, produce new list where elements at indices 0,1,2,3 are reordered to 2,3,0,1; rest unchanged. If length <4? Not given. We'll implement accordingly.\n\nEdge cases: length exactly 4: just reorder as described. length 5+ same.\n\nImplementation: def fn(x): return x[2:4] + x[0:2] + x[4:]\n\nThat's it.\n\nNow produce answer with reasoning and ans tags.assistantfinal<reasoning>\nAll given examples keep the elements from index\u202f4 onward unchanged.  \nThe first four elements are reordered from `[a, b, c, d]` to `[c, d, a, b]`, i.e. the block of the first two elements is swapped with the following two\u2011element block.  \n\nTherefore the transformation can be expressed as:\n\n```\nnew = x[2:4] + x[0:2] + x[4:]\n```\n\nwhich works for any list with length\u202f\u2265\u202f4 (shorter lists can be returned unchanged).\n\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    # If the list has fewer than 4 elements, return it unchanged\n    if len(x) < 4:\n        return x[:]\n    # Swap the first two elements with the next two\n    return x[2:4] + x[0:2] + x[4:]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    # If the list has fewer than 4 elements, return it unchanged\n    if len(x) < 4:\n        return x[:]\n    # Swap the first two elements with the next two\n    return x[2:4] + x[0:2] + x[4:]",
+                        "Reasoning": "All given examples keep the elements from index\u202f4 onward unchanged.  \nThe first four elements are reordered from `[a, b, c, d]` to `[c, d, a, b]`, i.e. the block of the first two elements is swapped with the following two\u2011element block.  \n\nTherefore the transformation can be expressed as:\n\n```\nnew = x[2:4] + x[0:2] + x[4:]\n```\n\nwhich works for any list with length\u202f\u2265\u202f4 (shorter lists can be returned unchanged).",
+                        "TokenUsage": {
+                            "InputTokens": 569,
+                            "OutputTokens": 1471,
+                            "TotalTokens": 2040,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "policy": "bounded_search_no_counterexample_v1",
+                            "guarantee": "heuristic_not_global_proof",
+                            "symbolic_status": "unsupported",
+                            "symbolic_domain": {
+                                "length_min": 3,
+                                "length_max": 8,
+                                "element_min": 0,
+                                "element_max": 100
+                            },
+                            "concrete_examples_checked": 440,
+                            "concrete_disagreements": 0,
+                            "symbolic_error": null
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 10,
+                            "correct": 10,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true
+                        }
+                    }
+                ],
+                "InputTokens": 569,
+                "OutputTokens": 1471,
+                "Counterexamples": [],
+                "TrainingExampleSource": "scheduled",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nInput1: [10,46,34,46,0] -> Output [34,46,10,46,0]\nSeems like first three elements rearranged: original order: 10,46,34. Output first three: 34,46,10. That's like swapping first and third? Actually output: positions: 0->34 (original index2), 1->46 (original index1), 2->10 (original index0). So first three reversed? Not exactly reversed (would be 34,46,10) yes that's reversed order of first three elements. So first three reversed, rest unchanged (46,0). Indeed original indices 3,4 remain same.\n\nCheck Input2: [14,25,4,6,48,36,61] -> Output [4,6,14,25,48,36,61]\nFirst four? Let's see: original first four: 14,25,4,6. Output first four: 4,6,14,25. That's like rotate left by 2? Actually reversed first four? Reverse of [14,25,4,6] is [6,4,25,14] not match. Maybe they reversed first two pairs? Let's examine pattern: they swapped first two with next two? Input: [a,b,c,d,...] Output: [c,d,a,b,...]. Yes that matches: a=14,b=25,c=4,d=6 => output c,d,a,b. So they moved the first two elements to after the next two. That's like swapping the first two with the next two (block swap of size 2). For first example, block size maybe 1? Actually first example: [10,46,34,46,0] -> output [34,46,10,46,0]. Here we have a=10,b=46,c=34. There's only three elements before the rest. Could be block swap of size 1? That would be swap first element with next one? Not match. Let's think: maybe rule is to sort the first half? Not.\n\nLet's test other examples.\n\nInput3: [47,61,29,26,1,68] -> Output [29,26,47,61,1,68]\nHere first four: 47,61,29,26 -> output 29,26,47,61. That's again swapping first two with next two (block size 2). Yes.\n\nInput4: [37,61,10,69,27,76,99] -> Output [10,69,37,61,27,76,99]\nFirst four: 37,61,10,69 -> output 10,69,37,61. Same pattern.\n\nInput5: [87,62,36,84,49,86,19] -> Output [36,84,87,62,49,86,19]\nFirst four: 87,62,36,84 -> output 36,84,87,62. Same.\n\nInput6: [70,43,6,2,72,6] -> Output [6,2,70,43,72,6]\nFirst four: 70,43,6,2 -> output 6,2,70,43. Same.\n\nInput7: [84,23,93,50,73] -> Output [93,50,84,23,73]\nFirst four: 84,23,93,50 -> output 93,50,84,23. Same.\n\nInput8: [49,41,35,82,61] -> Output [35,82,49,41,61]\nFirst four: 49,41,35,82 -> output 35,82,49,41. Same.\n\nInput9: [28,38,68,37,14,21] -> Output [68,37,28,38,14,21]\nFirst four: 28,38,68,37 -> output 68,37,28,38. Same.\n\nInput10: [32,12,84,18,22,24] -> Output [84,18,32,12,22,24]\nFirst four: 32,12,84,18 -> output 84,18,32,12. Same.\n\nThus rule: For list length >=4, swap the first two elements with the next two elements (i.e., reorder as x[2], x[3], x[0], x[1], then the rest unchanged). For length 5, works. For length 6, works. For length 7, works. For length 3? Example1 length 5 but first three? Wait first example length 5: [10,46,34,46,0] output [34,46,10,46,0]. That's not swapping first two with next two because there are only three before the rest? Actually there are 5 elements, but pattern would be swap first two with next two: would need at least 4 elements. Input1 has 5 elements, but first four are 10,46,34,46. Swapping first two with next two would give [34,46,10,46,0] which matches output! Let's test: first four: 10,46,34,46 -> after swap: 34,46,10,46. Yes output matches. So rule holds for first example as well. Good.\n\nThus rule: For any list with length >=4, produce new list where elements at indices 0,1,2,3 are reordered to 2,3,0,1; rest unchanged. If length <4? Not given. We'll implement accordingly.\n\nEdge cases: length exactly 4: just reorder as described. length 5+ same.\n\nImplementation: def fn(x): return x[2:4] + x[0:2] + x[4:]\n\nThat's it.\n\nNow produce answer with reasoning and ans tags.assistantfinal<reasoning>\nAll given examples keep the elements from index\u202f4 onward unchanged.  \nThe first four elements are reordered from `[a, b, c, d]` to `[c, d, a, b]`, i.e. the block of the first two elements is swapped with the following two\u2011element block.  \n\nTherefore the transformation can be expressed as:\n\n```\nnew = x[2:4] + x[0:2] + x[4:]\n```\n\nwhich works for any list with length\u202f\u2265\u202f4 (shorter lists can be returned unchanged).\n\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    # If the list has fewer than 4 elements, return it unchanged\n    if len(x) < 4:\n        return x[:]\n    # Swap the first two elements with the next two\n    return x[2:4] + x[0:2] + x[4:]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    # If the list has fewer than 4 elements, return it unchanged\n    if len(x) < 4:\n        return x[:]\n    # Swap the first two elements with the next two\n    return x[2:4] + x[0:2] + x[4:]",
+                        "Reasoning": "All given examples keep the elements from index\u202f4 onward unchanged.  \nThe first four elements are reordered from `[a, b, c, d]` to `[c, d, a, b]`, i.e. the block of the first two elements is swapped with the following two\u2011element block.  \n\nTherefore the transformation can be expressed as:\n\n```\nnew = x[2:4] + x[0:2] + x[4:]\n```\n\nwhich works for any list with length\u202f\u2265\u202f4 (shorter lists can be returned unchanged).",
+                        "TokenUsage": {
+                            "InputTokens": 569,
+                            "OutputTokens": 1471,
+                            "TotalTokens": 2040,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_sequence_or_bounded_Python",
+    "TaskSettings": {
+        "list_setting": "paper_clean",
+        "n_train": 10,
+        "n_test": 10,
+        "noise_ratio": 0.0,
+        "hypothesis": "Python_fn_x",
+        "python_syntax": "standard_Python",
+        "prompt_variant": "base_with_reasoning_and_ans",
+        "method": "shared_CE_pipeline_not_paper_SRR",
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "c094",
+            "tier": "L5",
+            "level": 5,
+            "levels": 5,
+            "axis": "reference_syntax_complexity",
+            "proxy": true,
+            "features": {
+                "nodes": 57,
+                "loops": 0,
+                "conditions": 0,
+                "calls": 0,
+                "subscripts": 8,
+                "comprehensions": 0,
+                "score": 73,
+                "population_rank": 221
+            }
+        },
+        "TrainingPoolSize": 10,
+        "ScheduledTrainingBudget": 10,
+        "EvaluationPoolSize": 10,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+        ]
+    }
+}

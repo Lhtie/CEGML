@@ -802,6 +802,7 @@ def _plot_depth_overlay(
     setting_specs: List[Dict[str, str]],
     difficulty_colors: Dict[int, str],
     difficulty_legend_loc: str = "upper right",
+    difficulty_label: str = "StarDepth",
 ):
     plotted_depths = set()
     points_by_depth: Dict[int, List[Dict[str, Any]]] = {}
@@ -887,7 +888,7 @@ def _plot_depth_overlay(
             markeredgewidth=0.5,
             linewidth=0,
             markersize=16,
-            label=f"StarDepth={depth}",
+            label=f"{difficulty_label}={depth}",
         )
         for depth in sorted(plotted_depths)
     ]
@@ -903,7 +904,7 @@ def _plot_depth_overlay(
     ax.legend(
         handles=difficulty_handles,
         loc=difficulty_legend_loc,
-        title="Difficulty (StarDepth)",
+        title=f"Difficulty ({difficulty_label})",
         fontsize=18,
         title_fontsize=19,
     )
@@ -2582,6 +2583,241 @@ def plot_median_samples_heatmap(
     return all_points_by_method
 
 
+def plot_benchmarks_with_regex(outdir: str, mkey: str = "gpt-oss"):
+    """Arrange existing figures without changing their original measurements."""
+    from pathlib import Path
+    import matplotlib.image as mpimg
+
+    tasks = [
+        ("cryptography", "Cryptography"), ("list_functions", "List Functions"),
+        ("instruction_induction", "Instruction Induction"), ("scan", "SCAN"),
+        ("ilp", "ILP"),
+    ]
+    for kind, regex_file, benchmark_suffix in (
+        ("tiers", "pareto_depth_overlay.png", "tiers"),
+        ("overall", "pareto_task_average.png", "task_average"),
+    ):
+        panels = []
+        for task in ("simplyrx", "extrx"):
+            path = Path("accuracy_curves/scaleup") / f"icl_gen_{task}" / f"model={mkey}" / regex_file
+            panels.append((path, f"{_task_label(task)} (existing regex figure)"))
+        for task, label in tasks:
+            panels.append((Path(outdir) / f"pareto_{task}_{benchmark_suffix}.png", label))
+        absent = [str(path) for path, _ in panels if not path.is_file()]
+        if absent:
+            raise FileNotFoundError("Missing comparison figures: " + ", ".join(absent))
+        fig, axes = plt.subplots(3, 3, figsize=(28.5, 20))
+        for ax in axes.flat:
+            ax.axis("off")
+        for ax, (path, label) in zip(axes.flat, panels):
+            ax.imshow(mpimg.imread(path))
+        fig.tight_layout()
+        for extension in ("png", "pdf"):
+            fig.savefig(Path(outdir) / f"pareto_benchmarks_with_regex_{kind}.{extension}", dpi=200)
+        plt.close(fig)
+
+
+
+def summarize_benchmark_pareto_tokens(
+    summary_path: str, outdir: str, mkey: str, tokenizer_path: Optional[str] = None,
+):
+    """Average successful trajectories using the exact regex prefix token counter.
+
+    Only candidate Logs are counted, as for regex. Oracle-only calls are outside
+    this metric. Missing usage is reconstructed from recorded text, not zeroed.
+    """
+    import csv
+    import hashlib
+    from pathlib import Path
+
+    summary_file = Path(summary_path)
+    with summary_file.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    records_file = summary_file.with_name("per_setting_results.csv")
+    with records_file.open(newline="", encoding="utf-8") as handle:
+        records = [r for r in csv.DictReader(handle) if r["paired_complete"] == "True"]
+    if tokenizer_path:
+        from transformers import AutoTokenizer
+        tokenizer = AutoTokenizer.from_pretrained(tokenizer_path, local_files_only=True)
+
+        def encode_prompt(prompt):
+            return tokenizer.apply_chat_template(
+                [{"role": "user", "content": prompt}], tokenize=True,
+                add_generation_prompt=True,
+            )
+
+        def count_prompt(prompt):
+            return len(encode_prompt(prompt))
+
+        def count_output(response):
+            return len(tokenizer.encode(response, add_special_tokens=False))
+
+        tokenizer_signature = hashlib.sha256((tokenizer.backend_tokenizer.to_str() + str(tokenizer.chat_template)).encode()).hexdigest()
+    else:
+        count_prompt, encode_prompt = _load_token_counter(mkey)
+        count_output = _load_text_token_counter(mkey)
+        tokenizer_signature = f"{mkey}:resolved_tokenizer"
+    os.makedirs(outdir, exist_ok=True)
+    cache_file = Path(outdir) / "trajectory_token_cache.json"
+    cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+    version = "regex_count_rerun_total_tokens_v1:" + tokenizer_signature
+    if cache.get("version") != version:
+        cache = {"version": version, "records": {}}
+    costs = []
+    repo_root = Path(__file__).resolve().parent
+    for index, record in enumerate(records):
+        path = Path(record["path"])
+        if not path.is_absolute():
+            path = repo_root / path
+        raw = path.read_bytes()
+        sha = hashlib.sha256(raw).hexdigest()
+        if sha != record["sha256"]:
+            raise ValueError(f"Logs changed since audit; rerun summarize_tiers.py: {path}")
+        key = str(path.relative_to(repo_root))
+        cached = cache["records"].get(key)
+        if cached is None or cached["sha256"] != sha:
+            data = json.loads(raw)
+            runs = data["runs"]
+            run = runs[int(record["run"])]
+            normalized = {"run-0": {f"epoch-{i}": e for i, e in enumerate(run)}}
+            stats = count_rerun_total_tokens(
+                normalized, mkey=mkey, token_counter=count_prompt,
+                token_encoder=encode_prompt, output_token_counter=count_output,
+            )["runs"]["run-0"]
+            cached = {
+                "sha256": sha, "total_tokens": stats["total_tokens"],
+                "input_tokens": sum(e["input_tokens"] for e in stats["epochs"].values()),
+                "output_tokens": sum(e["output_tokens"] for e in stats["epochs"].values()),
+                "deducted_prefix_tokens": sum(e["cached_prefix_tokens"] for e in stats["epochs"].values()),
+                "prompt_count": sum(e["prompt_count"] for e in stats["epochs"].values()),
+            }
+            if not cached["prompt_count"]:
+                raise ValueError(f"No candidate prompts found: {path}")
+            cache["records"][key] = cached
+        costs.append({**{k: record[k] for k in ("task", "id", "method", "tier", "success")}, **cached})
+        if (index + 1) % 50 == 0:
+            print(f"[benchmark tokens] {index + 1}/{len(records)} trajectories", flush=True)
+            cache_file.write_text(json.dumps(cache))
+    cache_file.write_text(json.dumps(cache))
+    for row in rows:
+        for method in ("std", "ce"):
+            selected = [r for r in costs if r["task"] == row["task"] and r["method"] == method
+                        and (row["tier"] == "All" or r["tier"] == row["tier"])]
+            if len(selected) != int(row["paired_n"]):
+                raise ValueError(f"Trajectory denominator mismatch: {row}")
+            successful = [r for r in selected if r["success"] == "True"]
+            if len(successful) != int(row[f"{method}_successes"]):
+                raise ValueError(f"Successful trajectory count mismatch: {row}")
+            if not successful:
+                raise ValueError(f"No successful trajectories for token mean: {row['task']}/{row['tier']}/{method}")
+            row[f"{method}_total_tokens"] = float(np.mean([r["total_tokens"] for r in successful]))
+    with (Path(outdir) / "trajectory_tokens.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(costs[0]))
+        writer.writeheader()
+        writer.writerows(costs)
+    return rows
+
+def plot_benchmark_pareto(
+    summary_path: str, outdir: str, mkey: str = "gpt-oss",
+    tokenizer_path: Optional[str] = None,
+):
+    """Plot the audited paired benchmark snapshot using regex Pareto renderers.
+
+    Token costs average successful trajectories only, using regex prefix deduction.
+    A frontier compares methods within a tier, never different datasets.
+    """
+    import csv
+
+    rows = summarize_benchmark_pareto_tokens(summary_path, outdir, mkey, tokenizer_path)
+    names = {
+        "cryptography": "Cryptography",
+        "list_functions": "List Functions",
+        "instruction_induction": "Instruction Induction",
+        "scan": "SCAN",
+        "ilp": "ILP",
+    }
+    regex_specs = _build_pareto_setting_specs("", "simplyrx")
+    specs = [
+        {**regex_specs[0], "key": "std", "label": "Standard"},
+        {**regex_specs[2], "key": "ce", "label": "CE"},
+    ]
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, "plot_points.csv"), "w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["task", "tier", "method", "paired_n", "successes",
+                         "success_rate", "mean_success_total_tokens"])
+        for row in rows:
+            for method in ("std", "ce"):
+                writer.writerow([row["task"], row["tier"], method, row["paired_n"],
+                                 row[f"{method}_successes"], row[f"{method}_success_rate"],
+                                 row[f"{method}_total_tokens"]])
+
+    def points_for(selected_rows):
+        points = {spec["key"]: [] for spec in specs}
+        for row in selected_rows:
+            for spec in specs:
+                method = spec["key"]
+                tokens = float(row[f"{method}_total_tokens"])
+                rate = float(row[f"{method}_success_rate"])
+                if not np.isfinite(tokens) or tokens <= 0 or not 0 <= rate <= 1:
+                    raise ValueError(f"Invalid benchmark plot point: {row}")
+                point = {
+                    "method_key": method,
+                    "label": spec["label"],
+                    "color": spec["color"],
+                    "marker": spec["marker"],
+                    "avg_total_tokens": tokens,
+                    "success_rate": rate,
+                }
+                if row["tier"] != "All":
+                    point["depth"] = int(row["tier"][1:])
+                points[method].append(point)
+        return points
+
+    def save_figure(fig, name):
+        fig.tight_layout()
+        for extension in ("png", "pdf"):
+            fig.savefig(os.path.join(outdir, f"{name}.{extension}"), dpi=300)
+        plt.close(fig)
+
+    fig_tiers, axes_tiers = plt.subplots(2, 3, figsize=(28.5, 13))
+    fig_all, axes_all = plt.subplots(2, 3, figsize=(24, 12))
+    for index, (task, name) in enumerate(names.items()):
+        selected = [row for row in rows if row["task"] == task]
+        tier_points = points_for([r for r in selected if r["tier"] != "All"])
+        all_points = points_for([r for r in selected if r["tier"] == "All"])
+        totals = [point for method in all_points.values() for point in method]
+        tiers = sorted({p["depth"] for ps in tier_points.values() for p in ps})
+        colors = _build_difficulty_color_map(tiers)
+        token_values = [p["avg_total_tokens"] for ps in tier_points.values() for p in ps]
+
+        def draw_tiers(ax):
+            _plot_depth_overlay(ax, tier_points, specs, colors,
+                                difficulty_legend_loc="lower left",
+                                difficulty_label="Tier")
+            _style_pareto_axis(ax, token_values)
+            ax.set_title(name, fontsize=24)
+
+        def draw_all(ax):
+            _plot_aggregated_method_points(ax, totals)
+            _style_pareto_axis(ax, [p["avg_total_tokens"] for p in totals])
+            ax.set_title(f"{name} (task average)", fontsize=24)
+            ax.legend(title="Setting", fontsize=18, title_fontsize=19)
+
+        draw_tiers(axes_tiers.flat[index])
+        draw_all(axes_all.flat[index])
+        single, ax = plt.subplots(figsize=(9.5, 6.5))
+        draw_tiers(ax)
+        save_figure(single, f"pareto_{task}_tiers")
+        single, ax = plt.subplots(figsize=(8, 6))
+        draw_all(ax)
+        save_figure(single, f"pareto_{task}_task_average")
+    axes_tiers.flat[-1].axis("off")
+    axes_all.flat[-1].axis("off")
+    save_figure(fig_tiers, "pareto_benchmarks_tiers")
+    save_figure(fig_all, "pareto_benchmarks_overall")
+
+
 def plot_pareto(
     logs_root: str,
     regex_list_path: str,
@@ -3236,6 +3472,7 @@ def parse_args():
         choices=[
             "pareto",
             "pareto_epoch_compare",
+            "benchmark_pareto",
             "ce_composition_heatmaps",
             "solve_rate_by_stardepth",
             "solve_rate_by_states",
@@ -3247,6 +3484,19 @@ def parse_args():
             "median_samples_surface",
             "median_samples_heatmap",
         ],
+    )
+    parser.add_argument(
+        "--benchmark_include_regex", action="store_true",
+        help="Also arrange existing regex figures alongside benchmark panels.",
+    )
+    parser.add_argument(
+        "--benchmark_tokenizer_path", default=None,
+        help="Local GPT-OSS tokenizer directory for reconstructing prefix-deducted costs.",
+    )
+    parser.add_argument(
+        "--benchmark_summary_path",
+        default="logs/benchmarks/analysis/tier_summary.csv",
+        help="Audited paired benchmark summary; costs average successful trajectories with prefix deduction.",
     )
     parser.add_argument("--task_type", type=str, default="simplyrx", choices=["simplyrx", "extrx"])
     parser.add_argument("--logs_root", type=str, default=None)
@@ -3275,9 +3525,18 @@ if __name__ == "__main__":
     if args.logs_root is None:
         args.logs_root = f"logs/scaleup/icl_gen_{args.task_type}/model={args.mkey}"
     if args.outdir is None:
-        args.outdir = f"accuracy_curves/scaleup/icl_gen_{args.task_type}/model={args.mkey}"
+        if args.plot_type == "benchmark_pareto":
+            args.outdir = f"accuracy_curves/benchmarks/model={args.mkey}"
+        else:
+            args.outdir = f"accuracy_curves/scaleup/icl_gen_{args.task_type}/model={args.mkey}"
 
-    if args.plot_type == "pareto":
+    if args.plot_type == "benchmark_pareto":
+        plot_benchmark_pareto(
+            args.benchmark_summary_path, args.outdir, args.mkey, args.benchmark_tokenizer_path,
+        )
+        if args.benchmark_include_regex:
+            plot_benchmarks_with_regex(args.outdir, args.mkey)
+    elif args.plot_type == "pareto":
         plot_pareto(
             logs_root=args.logs_root,
             regex_list_path=args.regex_list_path,

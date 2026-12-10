@@ -1,0 +1,359 @@
+{
+    "task_type": "list_functions",
+    "benchmark_id": "c236",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\nInput: [71, 51, 87, 75, 94, 46, 48, 32, 83, 76]\nOutput: [47, 23, 24, 16, 38]\nInput: [20, 2, 51, 25, 21, 68, 51, 93, 63]\nOutput: [10, 1, 34]\nInput: [32, 35, 24, 22, 54, 84, 58, 81, 33, 25]\nOutput: [16, 12, 11, 27, 42, 29]\nInput: [20, 60, 63, 89, 71, 99, 7, 48, 17, 29]\nOutput: [10, 30, 24]\nInput: [13, 93, 35, 44, 29, 84, 67, 66, 55]\nOutput: [22, 42, 33]\nInput: [89, 59, 96, 6, 26, 26, 96]\nOutput: [48, 3, 13, 13, 48]\nInput: [17, 6, 50, 60, 89, 38]\nOutput: [3, 25, 30, 19]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of integers, output list of integers (different length). Need to find transformation.\n\nLook at first example:\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\n\nWhat could be? Maybe output are numbers that appear in input after some operation like difference between consecutive numbers? Let's compute differences: 33-10=23, 10-76=-66, etc not match.\n\nMaybe output are numbers that are sums of pairs? Or maybe output are numbers that are present in both input and some other list? Not.\n\nCheck second example:\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\n\nObserve 0 appears in both input and output. Others not.\n\nThird:\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\n\nNo direct matches.\n\nMaybe output are numbers that are the count of set bits? Let's compute bit count of each input? 33 (binary 100001) has 2 bits. Not 5. 10 has 2 bits. Not 38.\n\nMaybe output are numbers that are the result of some function applied to each input, then filtered by something (like numbers that are prime?).\n\nLet's compute something: maybe output are numbers that are the sum of digits of each input? 33 sum digits=6 not 5. 10 sum=1 not 38.\n\nMaybe output are numbers that are the difference between input and its reverse? Not.\n\nLet's examine pattern across examples: Output lengths vary, often less than input length. Could be selecting numbers that satisfy a condition, like numbers that are greater than average? Let's compute average of first input: sum = 33+10+76+72+1+26+53+39+87+78 = 495? Let's compute: 33+10=43, +76=119, +72=191, +1=192, +26=218, +53=271, +39=310, +87=397, +78=475. Actually sum 475. Average = 47.5. Output numbers: 5,38,36,13,39 all less than average. Not.\n\nSecond input sum: 0+60+98+62+57+13=290. Avg=48.33. Output: 0,30,49,31 includes 49 > avg, others less.\n\nMaybe output are numbers that are the result of (input % something) or (input // something). Let's test: maybe output are numbers that are input modulo 41? 33%41=33 not 5. 10%41=10 not 38.\n\nMaybe output are numbers that are input divided by 2? 33/2=16.5 not 5.\n\nMaybe output are numbers that are the difference between each element and the next? Let's compute differences: 33-10=23, 10-76=-66, 76-72=4, 72-1=71, 1-26=-25, 26-53=-27, 53-39=14, 39-87=-48, 87-78=9. Not match.\n\nMaybe output are numbers that are the sum of pairs of consecutive numbers? 33+10=43 not 5. 10+76=86 not 38.\n\nMaybe output are numbers that are the result of some sorting and then picking certain positions? For first input sorted: [1,10,26,33,39,53,72,76,78,87]. Output: [5,38,36,13,39] not present.\n\nMaybe output are numbers that are the difference between each element and the median? Median of first input (sorted) median between 5th and 6th? 5th=39,6th=53 median=46. So differences: 33-46=-13, 10-46=-36, 76-46=30, 72-46=26, 1-46=-45, 26-46=-20, 53-46=7, 39-46=-7, 87-46=41, 78-46=32. Not.\n\nMaybe output are numbers that are the result of applying a hash? Not.\n\nLet's look at last example: Input [17, 6, 50, 60, 89, 38] Output [3, 25, 30, 19].\n\nObserve that 6->? maybe 6-3=3? Not.\n\nMaybe output are numbers that are the difference between each element and the smallest element? Smallest is 6. Differences: 17-6=11, 6-6=0, 50-6=44, 60-6=54, 89-6=83, 38-6=32. Not.\n\nMaybe output are numbers that are the result of (input // something) maybe //5? 17//5=3 matches first output 3. 6//5=1 not 25. 50//5=10 not 30. Not.\n\nMaybe output are numbers that are the result of (input % something) maybe %7? 17%7=3 matches first output 3. 6%7=6 not 25. Not.\n\nMaybe output are numbers that are the result of (input * something) mod something else.\n\nLet's examine mapping of each input element to output maybe via some grouping. For first example, output length 5, maybe each output corresponds to a pair of input numbers? 10 numbers -> 5 outputs maybe each output is something derived from two numbers (like sum, difference, xor). Let's test: Pair them sequentially: (33,10) -> maybe 33 xor 10 = 43? Not 5. (76,72) -> xor = 4? Not 38. (1,26) xor=27? Not 36. (53,39) xor=22? Not 13. (87,78) xor=25? Not 39. Not.\n\nMaybe each output is the absolute difference of each pair: |33-10|=23 not 5. |76-72|=4 not 38. Not.\n\nMaybe each output is sum of each pair: 33+10=43 not 5.\n\nMaybe each output is something like (first+second) % something? 33+10=43 mod 38? Not.\n\nLet's compute sum of each pair: (33+10)=43, (76+72)=148, (1+26)=27, (53+39)=92, (87+78)=165. Output: 5,38,36,13,39. Not.\n\nMaybe each output is difference between sum of pair and something else.\n\nLet's compute (first*second) % something? 33*10=330 mod? 330 mod 61 = 25? Not.\n\nMaybe each output is the number of letters when spelling? Not.\n\nLet's examine second example: Input length 6, output length 4. Not half. Maybe output are numbers that are the result of some operation on triples? 6 -> 4 maybe each output corresponds to a sliding window of size 2? Not.\n\nLet's compute something like sum of digits of each input then maybe filter duplicates? Input digits sums: 33->6,10->1,98->17,62->8,57->12,13->4. Output: 0,30,49,31. Not.\n\nMaybe output are numbers that are the result of (input - index) or (input + index). Let's compute input - index (0-based): 33-0=33, 10-1=9, 76-2=74, 72-3=69, 1-4=-3, 26-5=21, 53-6=47, 39-7=32, 87-8=79, 78-9=69. Not.\n\nMaybe output are numbers that are the result of (input // something) where something varies per element.\n\nLet's look at example where output includes duplicate numbers: last example output [48, 3, 13, 13, 48] from input [89, 59, 96, 6, 26, 26, 96]. Output length 5, input length 7. Duplicates correspond to duplicates in input? Input has 26 repeated twice, 96 repeated twice. Output has 13 repeated twice, 48 repeated twice. Maybe each output is some function of each input element, but then why length differs? Maybe we are selecting only those inputs that satisfy a condition, and then applying a transformation.\n\nCheck that output numbers maybe are the result of (input // 2) for some inputs? 89//2=44 not 48. 59//2=29 not 3. 96//2=48 matches output 48 (present). 6//2=3 matches output 3. 26//2=13 matches output 13. So indeed for this example, output list is [48,3,13,13,48] which correspond to inputs: 96 ->48, 6->3, 26->13, 26->13, 96->48. The 89 and 59 are omitted. So rule could be: take each input that is even? Actually 96 even, 6 even, 26 even, 96 even. 89 odd, 59 odd omitted. So maybe we select even numbers and output half of them (divide by 2). That matches this example.\n\nCheck other examples: Example 1: Input includes evens: 10,76,72,26,78. Half of those: 5,38,36,13,39. Indeed output list is [5,38,36,13,39] which are exactly half of each even number in order! Let's verify: evens in input order: 10 ->5, 76->38, 72->36, 26->13, 78->39. Yes matches output exactly. Great! So rule: For each even integer in the input list, output its half (integer division by 2). That's it.\n\nCheck example 2: Input [0,60,98,62,57,13] evens: 0,60,98,62. Half: 0,30,49,31. Output matches [0,30,49,31]. Yes.\n\nExample 3: Input [72,61,95,59,97,47,74] evens: 72,74. Half: 36,37. Output matches.\n\nExample 4: Input [71,51,87,75,94,46,48,32,83,76] evens: 94,46,48,32,76. Half: 47,23,24,16,38. Output matches.\n\nExample 5: Input [20,2,51,25,21,68,51,93,63] evens: 20,2,68. Half:10,1,34. Output matches.\n\nExample 6: Input [32,35,24,22,54,84,58,81,33,25] evens: 32,24,22,54,84,58. Half:16,12,11,27,42,29. Output matches.\n\nExample 7: Input [20,60,63,89,71,99,7,48,17,29] evens:20,60,48. Half:10,30,24. Output matches.\n\nExample 8: Input [13,93,35,44,29,84,67,66,55] evens:44,84,66. Half:22,42,33. Output matches.\n\nThus rule is clear.\n\nNow implement function fn(x) that returns list of n//2 for each n in x if n%2==0. Use integer division //.\n\nEdge cases: negative even numbers? Not present but we can handle same.\n\nReturn list.\n\nNow produce answer with reasoning and function.\n\nassistantfinal<reasoning>\nThe output list consists of the half of every even number from the input list, preserving the original order.  \nAll odd numbers are omitted. This matches every given example:\n\n* Example\u202f1: evens\u202f=\u202f[10,\u202f76,\u202f72,\u202f26,\u202f78] \u2192 halves\u202f=\u202f[5,\u202f38,\u202f36,\u202f13,\u202f39]  \n* Example\u202f2: evens\u202f=\u202f[0,\u202f60,\u202f98,\u202f62] \u2192 halves\u202f=\u202f[0,\u202f30,\u202f49,\u202f31]  \n* \u2026 and so on for the remaining cases.\n\nThus the function simply filters for even integers and returns each divided by\u202f2 using integer division (`//`).\n\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    \"\"\"\n    Return a list containing half of each even integer in the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [n // 2 for n in x if n % 2 == 0]\n```\n</ans>",
+                "Prediction": "def fn(x):\n    \"\"\"\n    Return a list containing half of each even integer in the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [n // 2 for n in x if n % 2 == 0]",
+                "Reasoning": "The output list consists of the half of every even number from the input list, preserving the original order.  \nAll odd numbers are omitted. This matches every given example:\n\n* Example\u202f1: evens\u202f=\u202f[10,\u202f76,\u202f72,\u202f26,\u202f78] \u2192 halves\u202f=\u202f[5,\u202f38,\u202f36,\u202f13,\u202f39]  \n* Example\u202f2: evens\u202f=\u202f[0,\u202f60,\u202f98,\u202f62] \u2192 halves\u202f=\u202f[0,\u202f30,\u202f49,\u202f31]  \n* \u2026 and so on for the remaining cases.\n\nThus the function simply filters for even integers and returns each divided by\u202f2 using integer division (`//`).",
+                "TokenUsage": {
+                    "InputTokens": 581,
+                    "OutputTokens": 2849,
+                    "TotalTokens": 3430,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 581,
+                    "KnownOutputTokens": 2849,
+                    "Calls": [
+                        {
+                            "InputTokens": 581,
+                            "OutputTokens": 2849,
+                            "TotalTokens": 3430,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "policy": "bounded_search_no_counterexample_v1",
+                    "guarantee": "heuristic_not_global_proof",
+                    "symbolic_status": "unsupported",
+                    "symbolic_domain": {
+                        "length_min": 3,
+                        "length_max": 8,
+                        "element_min": 0,
+                        "element_max": 100
+                    },
+                    "concrete_examples_checked": 532,
+                    "concrete_disagreements": 0,
+                    "symbolic_error": null
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 10,
+                    "correct": 10,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 10,
+                "CurrentGuess": "def fn(x):\n    \"\"\"\n    Return a list containing half of each even integer in the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [n // 2 for n in x if n % 2 == 0]",
+                "CurrentGuessReasoning": "The output list consists of the half of every even number from the input list, preserving the original order.  \nAll odd numbers are omitted. This matches every given example:\n\n* Example\u202f1: evens\u202f=\u202f[10,\u202f76,\u202f72,\u202f26,\u202f78] \u2192 halves\u202f=\u202f[5,\u202f38,\u202f36,\u202f13,\u202f39]  \n* Example\u202f2: evens\u202f=\u202f[0,\u202f60,\u202f98,\u202f62] \u2192 halves\u202f=\u202f[0,\u202f30,\u202f49,\u202f31]  \n* \u2026 and so on for the remaining cases.\n\nThus the function simply filters for even integers and returns each divided by\u202f2 using integer division (`//`).",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\nInput: [71, 51, 87, 75, 94, 46, 48, 32, 83, 76]\nOutput: [47, 23, 24, 16, 38]\nInput: [20, 2, 51, 25, 21, 68, 51, 93, 63]\nOutput: [10, 1, 34]\nInput: [32, 35, 24, 22, 54, 84, 58, 81, 33, 25]\nOutput: [16, 12, 11, 27, 42, 29]\nInput: [20, 60, 63, 89, 71, 99, 7, 48, 17, 29]\nOutput: [10, 30, 24]\nInput: [13, 93, 35, 44, 29, 84, 67, 66, 55]\nOutput: [22, 42, 33]\nInput: [89, 59, 96, 6, 26, 26, 96]\nOutput: [48, 3, 13, 13, 48]\nInput: [17, 6, 50, 60, 89, 38]\nOutput: [3, 25, 30, 19]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of integers, output list of integers (different length). Need to find transformation.\n\nLook at first example:\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\n\nWhat could be? Maybe output are numbers that appear in input after some operation like difference between consecutive numbers? Let's compute differences: 33-10=23, 10-76=-66, etc not match.\n\nMaybe output are numbers that are sums of pairs? Or maybe output are numbers that are present in both input and some other list? Not.\n\nCheck second example:\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\n\nObserve 0 appears in both input and output. Others not.\n\nThird:\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\n\nNo direct matches.\n\nMaybe output are numbers that are the count of set bits? Let's compute bit count of each input? 33 (binary 100001) has 2 bits. Not 5. 10 has 2 bits. Not 38.\n\nMaybe output are numbers that are the result of some function applied to each input, then filtered by something (like numbers that are prime?).\n\nLet's compute something: maybe output are numbers that are the sum of digits of each input? 33 sum digits=6 not 5. 10 sum=1 not 38.\n\nMaybe output are numbers that are the difference between input and its reverse? Not.\n\nLet's examine pattern across examples: Output lengths vary, often less than input length. Could be selecting numbers that satisfy a condition, like numbers that are greater than average? Let's compute average of first input: sum = 33+10+76+72+1+26+53+39+87+78 = 495? Let's compute: 33+10=43, +76=119, +72=191, +1=192, +26=218, +53=271, +39=310, +87=397, +78=475. Actually sum 475. Average = 47.5. Output numbers: 5,38,36,13,39 all less than average. Not.\n\nSecond input sum: 0+60+98+62+57+13=290. Avg=48.33. Output: 0,30,49,31 includes 49 > avg, others less.\n\nMaybe output are numbers that are the result of (input % something) or (input // something). Let's test: maybe output are numbers that are input modulo 41? 33%41=33 not 5. 10%41=10 not 38.\n\nMaybe output are numbers that are input divided by 2? 33/2=16.5 not 5.\n\nMaybe output are numbers that are the difference between each element and the next? Let's compute differences: 33-10=23, 10-76=-66, 76-72=4, 72-1=71, 1-26=-25, 26-53=-27, 53-39=14, 39-87=-48, 87-78=9. Not match.\n\nMaybe output are numbers that are the sum of pairs of consecutive numbers? 33+10=43 not 5. 10+76=86 not 38.\n\nMaybe output are numbers that are the result of some sorting and then picking certain positions? For first input sorted: [1,10,26,33,39,53,72,76,78,87]. Output: [5,38,36,13,39] not present.\n\nMaybe output are numbers that are the difference between each element and the median? Median of first input (sorted) median between 5th and 6th? 5th=39,6th=53 median=46. So differences: 33-46=-13, 10-46=-36, 76-46=30, 72-46=26, 1-46=-45, 26-46=-20, 53-46=7, 39-46=-7, 87-46=41, 78-46=32. Not.\n\nMaybe output are numbers that are the result of applying a hash? Not.\n\nLet's look at last example: Input [17, 6, 50, 60, 89, 38] Output [3, 25, 30, 19].\n\nObserve that 6->? maybe 6-3=3? Not.\n\nMaybe output are numbers that are the difference between each element and the smallest element? Smallest is 6. Differences: 17-6=11, 6-6=0, 50-6=44, 60-6=54, 89-6=83, 38-6=32. Not.\n\nMaybe output are numbers that are the result of (input // something) maybe //5? 17//5=3 matches first output 3. 6//5=1 not 25. 50//5=10 not 30. Not.\n\nMaybe output are numbers that are the result of (input % something) maybe %7? 17%7=3 matches first output 3. 6%7=6 not 25. Not.\n\nMaybe output are numbers that are the result of (input * something) mod something else.\n\nLet's examine mapping of each input element to output maybe via some grouping. For first example, output length 5, maybe each output corresponds to a pair of input numbers? 10 numbers -> 5 outputs maybe each output is something derived from two numbers (like sum, difference, xor). Let's test: Pair them sequentially: (33,10) -> maybe 33 xor 10 = 43? Not 5. (76,72) -> xor = 4? Not 38. (1,26) xor=27? Not 36. (53,39) xor=22? Not 13. (87,78) xor=25? Not 39. Not.\n\nMaybe each output is the absolute difference of each pair: |33-10|=23 not 5. |76-72|=4 not 38. Not.\n\nMaybe each output is sum of each pair: 33+10=43 not 5.\n\nMaybe each output is something like (first+second) % something? 33+10=43 mod 38? Not.\n\nLet's compute sum of each pair: (33+10)=43, (76+72)=148, (1+26)=27, (53+39)=92, (87+78)=165. Output: 5,38,36,13,39. Not.\n\nMaybe each output is difference between sum of pair and something else.\n\nLet's compute (first*second) % something? 33*10=330 mod? 330 mod 61 = 25? Not.\n\nMaybe each output is the number of letters when spelling? Not.\n\nLet's examine second example: Input length 6, output length 4. Not half. Maybe output are numbers that are the result of some operation on triples? 6 -> 4 maybe each output corresponds to a sliding window of size 2? Not.\n\nLet's compute something like sum of digits of each input then maybe filter duplicates? Input digits sums: 33->6,10->1,98->17,62->8,57->12,13->4. Output: 0,30,49,31. Not.\n\nMaybe output are numbers that are the result of (input - index) or (input + index). Let's compute input - index (0-based): 33-0=33, 10-1=9, 76-2=74, 72-3=69, 1-4=-3, 26-5=21, 53-6=47, 39-7=32, 87-8=79, 78-9=69. Not.\n\nMaybe output are numbers that are the result of (input // something) where something varies per element.\n\nLet's look at example where output includes duplicate numbers: last example output [48, 3, 13, 13, 48] from input [89, 59, 96, 6, 26, 26, 96]. Output length 5, input length 7. Duplicates correspond to duplicates in input? Input has 26 repeated twice, 96 repeated twice. Output has 13 repeated twice, 48 repeated twice. Maybe each output is some function of each input element, but then why length differs? Maybe we are selecting only those inputs that satisfy a condition, and then applying a transformation.\n\nCheck that output numbers maybe are the result of (input // 2) for some inputs? 89//2=44 not 48. 59//2=29 not 3. 96//2=48 matches output 48 (present). 6//2=3 matches output 3. 26//2=13 matches output 13. So indeed for this example, output list is [48,3,13,13,48] which correspond to inputs: 96 ->48, 6->3, 26->13, 26->13, 96->48. The 89 and 59 are omitted. So rule could be: take each input that is even? Actually 96 even, 6 even, 26 even, 96 even. 89 odd, 59 odd omitted. So maybe we select even numbers and output half of them (divide by 2). That matches this example.\n\nCheck other examples: Example 1: Input includes evens: 10,76,72,26,78. Half of those: 5,38,36,13,39. Indeed output list is [5,38,36,13,39] which are exactly half of each even number in order! Let's verify: evens in input order: 10 ->5, 76->38, 72->36, 26->13, 78->39. Yes matches output exactly. Great! So rule: For each even integer in the input list, output its half (integer division by 2). That's it.\n\nCheck example 2: Input [0,60,98,62,57,13] evens: 0,60,98,62. Half: 0,30,49,31. Output matches [0,30,49,31]. Yes.\n\nExample 3: Input [72,61,95,59,97,47,74] evens: 72,74. Half: 36,37. Output matches.\n\nExample 4: Input [71,51,87,75,94,46,48,32,83,76] evens: 94,46,48,32,76. Half: 47,23,24,16,38. Output matches.\n\nExample 5: Input [20,2,51,25,21,68,51,93,63] evens: 20,2,68. Half:10,1,34. Output matches.\n\nExample 6: Input [32,35,24,22,54,84,58,81,33,25] evens: 32,24,22,54,84,58. Half:16,12,11,27,42,29. Output matches.\n\nExample 7: Input [20,60,63,89,71,99,7,48,17,29] evens:20,60,48. Half:10,30,24. Output matches.\n\nExample 8: Input [13,93,35,44,29,84,67,66,55] evens:44,84,66. Half:22,42,33. Output matches.\n\nThus rule is clear.\n\nNow implement function fn(x) that returns list of n//2 for each n in x if n%2==0. Use integer division //.\n\nEdge cases: negative even numbers? Not present but we can handle same.\n\nReturn list.\n\nNow produce answer with reasoning and function.\n\nassistantfinal<reasoning>\nThe output list consists of the half of every even number from the input list, preserving the original order.  \nAll odd numbers are omitted. This matches every given example:\n\n* Example\u202f1: evens\u202f=\u202f[10,\u202f76,\u202f72,\u202f26,\u202f78] \u2192 halves\u202f=\u202f[5,\u202f38,\u202f36,\u202f13,\u202f39]  \n* Example\u202f2: evens\u202f=\u202f[0,\u202f60,\u202f98,\u202f62] \u2192 halves\u202f=\u202f[0,\u202f30,\u202f49,\u202f31]  \n* \u2026 and so on for the remaining cases.\n\nThus the function simply filters for even integers and returns each divided by\u202f2 using integer division (`//`).\n\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    \"\"\"\n    Return a list containing half of each even integer in the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [n // 2 for n in x if n % 2 == 0]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    \"\"\"\n    Return a list containing half of each even integer in the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [n // 2 for n in x if n % 2 == 0]",
+                        "Reasoning": "The output list consists of the half of every even number from the input list, preserving the original order.  \nAll odd numbers are omitted. This matches every given example:\n\n* Example\u202f1: evens\u202f=\u202f[10,\u202f76,\u202f72,\u202f26,\u202f78] \u2192 halves\u202f=\u202f[5,\u202f38,\u202f36,\u202f13,\u202f39]  \n* Example\u202f2: evens\u202f=\u202f[0,\u202f60,\u202f98,\u202f62] \u2192 halves\u202f=\u202f[0,\u202f30,\u202f49,\u202f31]  \n* \u2026 and so on for the remaining cases.\n\nThus the function simply filters for even integers and returns each divided by\u202f2 using integer division (`//`).",
+                        "TokenUsage": {
+                            "InputTokens": 581,
+                            "OutputTokens": 2849,
+                            "TotalTokens": 3430,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "policy": "bounded_search_no_counterexample_v1",
+                            "guarantee": "heuristic_not_global_proof",
+                            "symbolic_status": "unsupported",
+                            "symbolic_domain": {
+                                "length_min": 3,
+                                "length_max": 8,
+                                "element_min": 0,
+                                "element_max": 100
+                            },
+                            "concrete_examples_checked": 532,
+                            "concrete_disagreements": 0,
+                            "symbolic_error": null
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 10,
+                            "correct": 10,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true
+                        }
+                    }
+                ],
+                "InputTokens": 581,
+                "OutputTokens": 2849,
+                "Counterexamples": [
+                    [
+                        [
+                            33,
+                            10,
+                            76,
+                            72,
+                            1,
+                            26,
+                            53,
+                            39,
+                            87,
+                            78
+                        ],
+                        [
+                            5,
+                            38,
+                            36,
+                            13,
+                            39
+                        ]
+                    ],
+                    [
+                        [
+                            0,
+                            60,
+                            98,
+                            62,
+                            57,
+                            13
+                        ],
+                        [
+                            0,
+                            30,
+                            49,
+                            31
+                        ]
+                    ],
+                    [
+                        [
+                            72,
+                            61,
+                            95,
+                            59,
+                            97,
+                            47,
+                            74
+                        ],
+                        [
+                            36,
+                            37
+                        ]
+                    ],
+                    [
+                        [
+                            71,
+                            51,
+                            87,
+                            75,
+                            94,
+                            46,
+                            48,
+                            32,
+                            83,
+                            76
+                        ],
+                        [
+                            47,
+                            23,
+                            24,
+                            16,
+                            38
+                        ]
+                    ],
+                    [
+                        [
+                            20,
+                            2,
+                            51,
+                            25,
+                            21,
+                            68,
+                            51,
+                            93,
+                            63
+                        ],
+                        [
+                            10,
+                            1,
+                            34
+                        ]
+                    ],
+                    [
+                        [
+                            32,
+                            35,
+                            24,
+                            22,
+                            54,
+                            84,
+                            58,
+                            81,
+                            33,
+                            25
+                        ],
+                        [
+                            16,
+                            12,
+                            11,
+                            27,
+                            42,
+                            29
+                        ]
+                    ],
+                    [
+                        [
+                            20,
+                            60,
+                            63,
+                            89,
+                            71,
+                            99,
+                            7,
+                            48,
+                            17,
+                            29
+                        ],
+                        [
+                            10,
+                            30,
+                            24
+                        ]
+                    ],
+                    [
+                        [
+                            13,
+                            93,
+                            35,
+                            44,
+                            29,
+                            84,
+                            67,
+                            66,
+                            55
+                        ],
+                        [
+                            22,
+                            42,
+                            33
+                        ]
+                    ],
+                    [
+                        [
+                            89,
+                            59,
+                            96,
+                            6,
+                            26,
+                            26,
+                            96
+                        ],
+                        [
+                            48,
+                            3,
+                            13,
+                            13,
+                            48
+                        ]
+                    ],
+                    [
+                        [
+                            17,
+                            6,
+                            50,
+                            60,
+                            89,
+                            38
+                        ],
+                        [
+                            3,
+                            25,
+                            30,
+                            19
+                        ]
+                    ]
+                ],
+                "TrainingExampleSource": "initial",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of integers, output list of integers (different length). Need to find transformation.\n\nLook at first example:\nInput: [33, 10, 76, 72, 1, 26, 53, 39, 87, 78]\nOutput: [5, 38, 36, 13, 39]\n\nWhat could be? Maybe output are numbers that appear in input after some operation like difference between consecutive numbers? Let's compute differences: 33-10=23, 10-76=-66, etc not match.\n\nMaybe output are numbers that are sums of pairs? Or maybe output are numbers that are present in both input and some other list? Not.\n\nCheck second example:\nInput: [0, 60, 98, 62, 57, 13]\nOutput: [0, 30, 49, 31]\n\nObserve 0 appears in both input and output. Others not.\n\nThird:\nInput: [72, 61, 95, 59, 97, 47, 74]\nOutput: [36, 37]\n\nNo direct matches.\n\nMaybe output are numbers that are the count of set bits? Let's compute bit count of each input? 33 (binary 100001) has 2 bits. Not 5. 10 has 2 bits. Not 38.\n\nMaybe output are numbers that are the result of some function applied to each input, then filtered by something (like numbers that are prime?).\n\nLet's compute something: maybe output are numbers that are the sum of digits of each input? 33 sum digits=6 not 5. 10 sum=1 not 38.\n\nMaybe output are numbers that are the difference between input and its reverse? Not.\n\nLet's examine pattern across examples: Output lengths vary, often less than input length. Could be selecting numbers that satisfy a condition, like numbers that are greater than average? Let's compute average of first input: sum = 33+10+76+72+1+26+53+39+87+78 = 495? Let's compute: 33+10=43, +76=119, +72=191, +1=192, +26=218, +53=271, +39=310, +87=397, +78=475. Actually sum 475. Average = 47.5. Output numbers: 5,38,36,13,39 all less than average. Not.\n\nSecond input sum: 0+60+98+62+57+13=290. Avg=48.33. Output: 0,30,49,31 includes 49 > avg, others less.\n\nMaybe output are numbers that are the result of (input % something) or (input // something). Let's test: maybe output are numbers that are input modulo 41? 33%41=33 not 5. 10%41=10 not 38.\n\nMaybe output are numbers that are input divided by 2? 33/2=16.5 not 5.\n\nMaybe output are numbers that are the difference between each element and the next? Let's compute differences: 33-10=23, 10-76=-66, 76-72=4, 72-1=71, 1-26=-25, 26-53=-27, 53-39=14, 39-87=-48, 87-78=9. Not match.\n\nMaybe output are numbers that are the sum of pairs of consecutive numbers? 33+10=43 not 5. 10+76=86 not 38.\n\nMaybe output are numbers that are the result of some sorting and then picking certain positions? For first input sorted: [1,10,26,33,39,53,72,76,78,87]. Output: [5,38,36,13,39] not present.\n\nMaybe output are numbers that are the difference between each element and the median? Median of first input (sorted) median between 5th and 6th? 5th=39,6th=53 median=46. So differences: 33-46=-13, 10-46=-36, 76-46=30, 72-46=26, 1-46=-45, 26-46=-20, 53-46=7, 39-46=-7, 87-46=41, 78-46=32. Not.\n\nMaybe output are numbers that are the result of applying a hash? Not.\n\nLet's look at last example: Input [17, 6, 50, 60, 89, 38] Output [3, 25, 30, 19].\n\nObserve that 6->? maybe 6-3=3? Not.\n\nMaybe output are numbers that are the difference between each element and the smallest element? Smallest is 6. Differences: 17-6=11, 6-6=0, 50-6=44, 60-6=54, 89-6=83, 38-6=32. Not.\n\nMaybe output are numbers that are the result of (input // something) maybe //5? 17//5=3 matches first output 3. 6//5=1 not 25. 50//5=10 not 30. Not.\n\nMaybe output are numbers that are the result of (input % something) maybe %7? 17%7=3 matches first output 3. 6%7=6 not 25. Not.\n\nMaybe output are numbers that are the result of (input * something) mod something else.\n\nLet's examine mapping of each input element to output maybe via some grouping. For first example, output length 5, maybe each output corresponds to a pair of input numbers? 10 numbers -> 5 outputs maybe each output is something derived from two numbers (like sum, difference, xor). Let's test: Pair them sequentially: (33,10) -> maybe 33 xor 10 = 43? Not 5. (76,72) -> xor = 4? Not 38. (1,26) xor=27? Not 36. (53,39) xor=22? Not 13. (87,78) xor=25? Not 39. Not.\n\nMaybe each output is the absolute difference of each pair: |33-10|=23 not 5. |76-72|=4 not 38. Not.\n\nMaybe each output is sum of each pair: 33+10=43 not 5.\n\nMaybe each output is something like (first+second) % something? 33+10=43 mod 38? Not.\n\nLet's compute sum of each pair: (33+10)=43, (76+72)=148, (1+26)=27, (53+39)=92, (87+78)=165. Output: 5,38,36,13,39. Not.\n\nMaybe each output is difference between sum of pair and something else.\n\nLet's compute (first*second) % something? 33*10=330 mod? 330 mod 61 = 25? Not.\n\nMaybe each output is the number of letters when spelling? Not.\n\nLet's examine second example: Input length 6, output length 4. Not half. Maybe output are numbers that are the result of some operation on triples? 6 -> 4 maybe each output corresponds to a sliding window of size 2? Not.\n\nLet's compute something like sum of digits of each input then maybe filter duplicates? Input digits sums: 33->6,10->1,98->17,62->8,57->12,13->4. Output: 0,30,49,31. Not.\n\nMaybe output are numbers that are the result of (input - index) or (input + index). Let's compute input - index (0-based): 33-0=33, 10-1=9, 76-2=74, 72-3=69, 1-4=-3, 26-5=21, 53-6=47, 39-7=32, 87-8=79, 78-9=69. Not.\n\nMaybe output are numbers that are the result of (input // something) where something varies per element.\n\nLet's look at example where output includes duplicate numbers: last example output [48, 3, 13, 13, 48] from input [89, 59, 96, 6, 26, 26, 96]. Output length 5, input length 7. Duplicates correspond to duplicates in input? Input has 26 repeated twice, 96 repeated twice. Output has 13 repeated twice, 48 repeated twice. Maybe each output is some function of each input element, but then why length differs? Maybe we are selecting only those inputs that satisfy a condition, and then applying a transformation.\n\nCheck that output numbers maybe are the result of (input // 2) for some inputs? 89//2=44 not 48. 59//2=29 not 3. 96//2=48 matches output 48 (present). 6//2=3 matches output 3. 26//2=13 matches output 13. So indeed for this example, output list is [48,3,13,13,48] which correspond to inputs: 96 ->48, 6->3, 26->13, 26->13, 96->48. The 89 and 59 are omitted. So rule could be: take each input that is even? Actually 96 even, 6 even, 26 even, 96 even. 89 odd, 59 odd omitted. So maybe we select even numbers and output half of them (divide by 2). That matches this example.\n\nCheck other examples: Example 1: Input includes evens: 10,76,72,26,78. Half of those: 5,38,36,13,39. Indeed output list is [5,38,36,13,39] which are exactly half of each even number in order! Let's verify: evens in input order: 10 ->5, 76->38, 72->36, 26->13, 78->39. Yes matches output exactly. Great! So rule: For each even integer in the input list, output its half (integer division by 2). That's it.\n\nCheck example 2: Input [0,60,98,62,57,13] evens: 0,60,98,62. Half: 0,30,49,31. Output matches [0,30,49,31]. Yes.\n\nExample 3: Input [72,61,95,59,97,47,74] evens: 72,74. Half: 36,37. Output matches.\n\nExample 4: Input [71,51,87,75,94,46,48,32,83,76] evens: 94,46,48,32,76. Half: 47,23,24,16,38. Output matches.\n\nExample 5: Input [20,2,51,25,21,68,51,93,63] evens: 20,2,68. Half:10,1,34. Output matches.\n\nExample 6: Input [32,35,24,22,54,84,58,81,33,25] evens: 32,24,22,54,84,58. Half:16,12,11,27,42,29. Output matches.\n\nExample 7: Input [20,60,63,89,71,99,7,48,17,29] evens:20,60,48. Half:10,30,24. Output matches.\n\nExample 8: Input [13,93,35,44,29,84,67,66,55] evens:44,84,66. Half:22,42,33. Output matches.\n\nThus rule is clear.\n\nNow implement function fn(x) that returns list of n//2 for each n in x if n%2==0. Use integer division //.\n\nEdge cases: negative even numbers? Not present but we can handle same.\n\nReturn list.\n\nNow produce answer with reasoning and function.\n\nassistantfinal<reasoning>\nThe output list consists of the half of every even number from the input list, preserving the original order.  \nAll odd numbers are omitted. This matches every given example:\n\n* Example\u202f1: evens\u202f=\u202f[10,\u202f76,\u202f72,\u202f26,\u202f78] \u2192 halves\u202f=\u202f[5,\u202f38,\u202f36,\u202f13,\u202f39]  \n* Example\u202f2: evens\u202f=\u202f[0,\u202f60,\u202f98,\u202f62] \u2192 halves\u202f=\u202f[0,\u202f30,\u202f49,\u202f31]  \n* \u2026 and so on for the remaining cases.\n\nThus the function simply filters for even integers and returns each divided by\u202f2 using integer division (`//`).\n\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    \"\"\"\n    Return a list containing half of each even integer in the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [n // 2 for n in x if n % 2 == 0]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    \"\"\"\n    Return a list containing half of each even integer in the input list `x`,\n    preserving the original order.\n    \"\"\"\n    return [n // 2 for n in x if n % 2 == 0]",
+                        "Reasoning": "The output list consists of the half of every even number from the input list, preserving the original order.  \nAll odd numbers are omitted. This matches every given example:\n\n* Example\u202f1: evens\u202f=\u202f[10,\u202f76,\u202f72,\u202f26,\u202f78] \u2192 halves\u202f=\u202f[5,\u202f38,\u202f36,\u202f13,\u202f39]  \n* Example\u202f2: evens\u202f=\u202f[0,\u202f60,\u202f98,\u202f62] \u2192 halves\u202f=\u202f[0,\u202f30,\u202f49,\u202f31]  \n* \u2026 and so on for the remaining cases.\n\nThus the function simply filters for even integers and returns each divided by\u202f2 using integer division (`//`).",
+                        "TokenUsage": {
+                            "InputTokens": 581,
+                            "OutputTokens": 2849,
+                            "TotalTokens": 3430,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_sequence_or_bounded_Python",
+    "TaskSettings": {
+        "list_setting": "paper_clean",
+        "n_train": 10,
+        "n_test": 10,
+        "noise_ratio": 0.0,
+        "hypothesis": "Python_fn_x",
+        "python_syntax": "standard_Python",
+        "prompt_variant": "base_with_reasoning_and_ans",
+        "method": "shared_CE_pipeline_not_paper_SRR",
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "c236",
+            "tier": "L3",
+            "level": 3,
+            "levels": 5,
+            "axis": "reference_syntax_complexity",
+            "proxy": true,
+            "features": {
+                "nodes": 24,
+                "loops": 0,
+                "conditions": 0,
+                "calls": 0,
+                "subscripts": 0,
+                "comprehensions": 1,
+                "score": 29,
+                "population_rank": 127
+            }
+        },
+        "TrainingPoolSize": 10,
+        "ScheduledTrainingBudget": 10,
+        "EvaluationPoolSize": 10,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+        ]
+    }
+}

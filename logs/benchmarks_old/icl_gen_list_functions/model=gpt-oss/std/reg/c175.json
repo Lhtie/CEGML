@@ -1,0 +1,174 @@
+{
+    "task_type": "list_functions",
+    "benchmark_id": "c175",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [5, 10, 25, 57, 2, 37, 82, 29]\nOutput: [5, 10, 25, 57, 82]\nInput: [63, 74, 48, 91, 25, 9, 91, 69]\nOutput: [63, 74, 91]\nInput: [46, 24, 88, 10, 68, 64, 84, 24]\nOutput: [46, 88]\nInput: [49, 45, 82, 60, 73, 54, 82]\nOutput: [49, 82]\nInput: [61, 48, 66, 99, 7]\nOutput: [61, 66, 99]\nInput: [57, 16, 0, 4, 76, 78, 7]\nOutput: [57, 76, 78]\nInput: [18, 12, 36, 44, 88]\nOutput: [18, 36, 44, 88]\nInput: [46, 79, 72, 83, 41, 49, 47]\nOutput: [46, 79, 83]\nInput: [25, 44, 0, 36, 31]\nOutput: [25, 44]\nInput: [90, 50, 34, 31, 10, 55, 80, 69]\nOutput: [90]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have to output subset of input elements. Which ones? Let's list each case.\n\nCase1:\nInput: [5,10,25,57,2,37,82,29]\nOutput: [5,10,25,57,82]\nSo output includes first four elements (5,10,25,57) and also 82 (which is at index 6). Not include 2,37,29. So maybe rule: keep numbers that are either at prime indices? Let's check indices (0-based). Input indices:0:5,1:10,2:25,3:57,4:2,5:37,6:82,7:29. Output indices:0,1,2,3,6. That's not simple.\n\nMaybe rule: keep numbers that are not less than previous? Not monotonic.\n\nMaybe rule: keep numbers that are either first occurrence of each parity? Not.\n\nLet's examine other cases.\n\nCase2:\nInput: [63,74,48,91,25,9,91,69]\nOutput: [63,74,91]\nIndices:0,1,3. So keep first two elements and element at index 3 (91). Not include later 91 at index 6.\n\nCase3:\nInput: [46,24,88,10,68,64,84,24]\nOutput: [46,88]\nIndices 0,2. So keep first element and element at index 2.\n\nCase4:\nInput: [49,45,82,60,73,54,82]\nOutput: [49,82]\nIndices 0,2 (first 82). So keep first element and element at index 2.\n\nCase5:\nInput: [61,48,66,99,7]\nOutput: [61,66,99]\nIndices 0,2,3.\n\nCase6:\nInput: [57,16,0,4,76,78,7]\nOutput: [57,76,78]\nIndices 0,4,5.\n\nCase7:\nInput: [18,12,36,44,88]\nOutput: [18,36,44,88]\nIndices 0,2,3,4 (skip index1 12). So keep all except maybe those that are less than previous? Not.\n\nCase8:\nInput: [46,79,72,83,41,49,47]\nOutput: [46,79,83]\nIndices 0,1,3.\n\nCase9:\nInput: [25,44,0,36,31]\nOutput: [25,44]\nIndices 0,1.\n\nCase10:\nInput: [90,50,34,31,10,55,80,69]\nOutput: [90]\nOnly first element.\n\nObservations: Output always includes first element. Yes all outputs start with first element. Good.\n\nWhat else? Possibly output includes elements that are greater than all previous elements (record highs). Let's test.\n\nCase1: sequence: 5 (record), 10 (new max), 25 (new max), 57 (new max), 2 (no), 37 (no, less than 57), 82 (new max), 29 (no). Output matches record highs: 5,10,25,57,82. Yes!\n\nCase2: 63 (record), 74 (new max), 48 (no), 91 (new max), 25 (no), 9 (no), 91 (equal to max, not greater), 69 (no). Output: 63,74,91. Yes matches record highs (strictly greater). Note 91 appears again later but not included because not greater than current max (equal). Good.\n\nCase3: 46 (record), 24 (no), 88 (new max), 10 (no), 68 (no), 64 (no), 84 (new max? Wait 84 > 88? No, 84 < 88, so not). 24 (no). Output: 46,88. Yes record highs.\n\nCase4: 49 (record), 45 (no), 82 (new max), 60 (no), 73 (no), 54 (no), 82 (equal to max, not greater). Output: 49,82. Yes.\n\nCase5: 61 (record), 48 (no), 66 (new max), 99 (new max), 7 (no). Output: 61,66,99. Yes.\n\nCase6: 57 (record), 16 (no), 0 (no), 4 (no), 76 (new max), 78 (new max), 7 (no). Output: 57,76,78. Yes.\n\nCase7: 18 (record), 12 (no), 36 (new max), 44 (new max), 88 (new max). Output: 18,36,44,88. Yes.\n\nCase8: 46 (record), 79 (new max), 72 (no), 83 (new max), 41 (no), 49 (no), 47 (no). Output: 46,79,83. Yes.\n\nCase9: 25 (record), 44 (new max), 0 (no), 36 (no, less than 44), 31 (no). Output: 25,44. Yes.\n\nCase10: 90 (record), 50 (no), 34 (no), 31 (no), 10 (no), 55 (no), 80 (no), 69 (no). Output: 90. Yes.\n\nThus rule: output the list of \"record-breaking\" elements (strictly increasing maxima) as we traverse left to right.\n\nImplement function fn(x) that returns list of elements that are greater than all previous elements (including first element). Equivalent to keep elements where element > max_sofar (or first element always). Use simple loop.\n\nEdge cases: empty list? Not given but we can handle returning [].\n\nImplementation:\n\ndef fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result\n\nThat's it.\n\nNow produce answer with reasoning and ans tags.assistantfinal<reasoning>\nThe output list consists of the elements that set a new maximum when scanning the input from left to right.  \nThe first element is always kept (it is the initial maximum).  \nEach subsequent element is kept only if it is **strictly greater** than every element seen before it.  \nThus the function returns the \u201crecord\u2011breaking\u201d values of the sequence.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result\n```\n</ans>",
+                "Prediction": "def fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result",
+                "Reasoning": "The output list consists of the elements that set a new maximum when scanning the input from left to right.  \nThe first element is always kept (it is the initial maximum).  \nEach subsequent element is kept only if it is **strictly greater** than every element seen before it.  \nThus the function returns the \u201crecord\u2011breaking\u201d values of the sequence.",
+                "TokenUsage": {
+                    "InputTokens": 497,
+                    "OutputTokens": 1493,
+                    "TotalTokens": 1990,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 497,
+                    "KnownOutputTokens": 1493,
+                    "Calls": [
+                        {
+                            "InputTokens": 497,
+                            "OutputTokens": 1493,
+                            "TotalTokens": 1990,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "policy": "bounded_search_no_counterexample_v1",
+                    "guarantee": "heuristic_not_global_proof",
+                    "symbolic_status": "unsupported",
+                    "symbolic_domain": {
+                        "length_min": 3,
+                        "length_max": 8,
+                        "element_min": 0,
+                        "element_max": 100
+                    },
+                    "concrete_examples_checked": 532,
+                    "concrete_disagreements": 0,
+                    "symbolic_error": null
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 10,
+                    "correct": 10,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 10,
+                "CurrentGuess": "def fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result",
+                "CurrentGuessReasoning": "The output list consists of the elements that set a new maximum when scanning the input from left to right.  \nThe first element is always kept (it is the initial maximum).  \nEach subsequent element is kept only if it is **strictly greater** than every element seen before it.  \nThus the function returns the \u201crecord\u2011breaking\u201d values of the sequence.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [5, 10, 25, 57, 2, 37, 82, 29]\nOutput: [5, 10, 25, 57, 82]\nInput: [63, 74, 48, 91, 25, 9, 91, 69]\nOutput: [63, 74, 91]\nInput: [46, 24, 88, 10, 68, 64, 84, 24]\nOutput: [46, 88]\nInput: [49, 45, 82, 60, 73, 54, 82]\nOutput: [49, 82]\nInput: [61, 48, 66, 99, 7]\nOutput: [61, 66, 99]\nInput: [57, 16, 0, 4, 76, 78, 7]\nOutput: [57, 76, 78]\nInput: [18, 12, 36, 44, 88]\nOutput: [18, 36, 44, 88]\nInput: [46, 79, 72, 83, 41, 49, 47]\nOutput: [46, 79, 83]\nInput: [25, 44, 0, 36, 31]\nOutput: [25, 44]\nInput: [90, 50, 34, 31, 10, 55, 80, 69]\nOutput: [90]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have to output subset of input elements. Which ones? Let's list each case.\n\nCase1:\nInput: [5,10,25,57,2,37,82,29]\nOutput: [5,10,25,57,82]\nSo output includes first four elements (5,10,25,57) and also 82 (which is at index 6). Not include 2,37,29. So maybe rule: keep numbers that are either at prime indices? Let's check indices (0-based). Input indices:0:5,1:10,2:25,3:57,4:2,5:37,6:82,7:29. Output indices:0,1,2,3,6. That's not simple.\n\nMaybe rule: keep numbers that are not less than previous? Not monotonic.\n\nMaybe rule: keep numbers that are either first occurrence of each parity? Not.\n\nLet's examine other cases.\n\nCase2:\nInput: [63,74,48,91,25,9,91,69]\nOutput: [63,74,91]\nIndices:0,1,3. So keep first two elements and element at index 3 (91). Not include later 91 at index 6.\n\nCase3:\nInput: [46,24,88,10,68,64,84,24]\nOutput: [46,88]\nIndices 0,2. So keep first element and element at index 2.\n\nCase4:\nInput: [49,45,82,60,73,54,82]\nOutput: [49,82]\nIndices 0,2 (first 82). So keep first element and element at index 2.\n\nCase5:\nInput: [61,48,66,99,7]\nOutput: [61,66,99]\nIndices 0,2,3.\n\nCase6:\nInput: [57,16,0,4,76,78,7]\nOutput: [57,76,78]\nIndices 0,4,5.\n\nCase7:\nInput: [18,12,36,44,88]\nOutput: [18,36,44,88]\nIndices 0,2,3,4 (skip index1 12). So keep all except maybe those that are less than previous? Not.\n\nCase8:\nInput: [46,79,72,83,41,49,47]\nOutput: [46,79,83]\nIndices 0,1,3.\n\nCase9:\nInput: [25,44,0,36,31]\nOutput: [25,44]\nIndices 0,1.\n\nCase10:\nInput: [90,50,34,31,10,55,80,69]\nOutput: [90]\nOnly first element.\n\nObservations: Output always includes first element. Yes all outputs start with first element. Good.\n\nWhat else? Possibly output includes elements that are greater than all previous elements (record highs). Let's test.\n\nCase1: sequence: 5 (record), 10 (new max), 25 (new max), 57 (new max), 2 (no), 37 (no, less than 57), 82 (new max), 29 (no). Output matches record highs: 5,10,25,57,82. Yes!\n\nCase2: 63 (record), 74 (new max), 48 (no), 91 (new max), 25 (no), 9 (no), 91 (equal to max, not greater), 69 (no). Output: 63,74,91. Yes matches record highs (strictly greater). Note 91 appears again later but not included because not greater than current max (equal). Good.\n\nCase3: 46 (record), 24 (no), 88 (new max), 10 (no), 68 (no), 64 (no), 84 (new max? Wait 84 > 88? No, 84 < 88, so not). 24 (no). Output: 46,88. Yes record highs.\n\nCase4: 49 (record), 45 (no), 82 (new max), 60 (no), 73 (no), 54 (no), 82 (equal to max, not greater). Output: 49,82. Yes.\n\nCase5: 61 (record), 48 (no), 66 (new max), 99 (new max), 7 (no). Output: 61,66,99. Yes.\n\nCase6: 57 (record), 16 (no), 0 (no), 4 (no), 76 (new max), 78 (new max), 7 (no). Output: 57,76,78. Yes.\n\nCase7: 18 (record), 12 (no), 36 (new max), 44 (new max), 88 (new max). Output: 18,36,44,88. Yes.\n\nCase8: 46 (record), 79 (new max), 72 (no), 83 (new max), 41 (no), 49 (no), 47 (no). Output: 46,79,83. Yes.\n\nCase9: 25 (record), 44 (new max), 0 (no), 36 (no, less than 44), 31 (no). Output: 25,44. Yes.\n\nCase10: 90 (record), 50 (no), 34 (no), 31 (no), 10 (no), 55 (no), 80 (no), 69 (no). Output: 90. Yes.\n\nThus rule: output the list of \"record-breaking\" elements (strictly increasing maxima) as we traverse left to right.\n\nImplement function fn(x) that returns list of elements that are greater than all previous elements (including first element). Equivalent to keep elements where element > max_sofar (or first element always). Use simple loop.\n\nEdge cases: empty list? Not given but we can handle returning [].\n\nImplementation:\n\ndef fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result\n\nThat's it.\n\nNow produce answer with reasoning and ans tags.assistantfinal<reasoning>\nThe output list consists of the elements that set a new maximum when scanning the input from left to right.  \nThe first element is always kept (it is the initial maximum).  \nEach subsequent element is kept only if it is **strictly greater** than every element seen before it.  \nThus the function returns the \u201crecord\u2011breaking\u201d values of the sequence.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result",
+                        "Reasoning": "The output list consists of the elements that set a new maximum when scanning the input from left to right.  \nThe first element is always kept (it is the initial maximum).  \nEach subsequent element is kept only if it is **strictly greater** than every element seen before it.  \nThus the function returns the \u201crecord\u2011breaking\u201d values of the sequence.",
+                        "TokenUsage": {
+                            "InputTokens": 497,
+                            "OutputTokens": 1493,
+                            "TotalTokens": 1990,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "policy": "bounded_search_no_counterexample_v1",
+                            "guarantee": "heuristic_not_global_proof",
+                            "symbolic_status": "unsupported",
+                            "symbolic_domain": {
+                                "length_min": 3,
+                                "length_max": 8,
+                                "element_min": 0,
+                                "element_max": 100
+                            },
+                            "concrete_examples_checked": 532,
+                            "concrete_disagreements": 0,
+                            "symbolic_error": null
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 10,
+                            "correct": 10,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true
+                        }
+                    }
+                ],
+                "InputTokens": 497,
+                "OutputTokens": 1493,
+                "Counterexamples": [],
+                "TrainingExampleSource": "scheduled",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have to output subset of input elements. Which ones? Let's list each case.\n\nCase1:\nInput: [5,10,25,57,2,37,82,29]\nOutput: [5,10,25,57,82]\nSo output includes first four elements (5,10,25,57) and also 82 (which is at index 6). Not include 2,37,29. So maybe rule: keep numbers that are either at prime indices? Let's check indices (0-based). Input indices:0:5,1:10,2:25,3:57,4:2,5:37,6:82,7:29. Output indices:0,1,2,3,6. That's not simple.\n\nMaybe rule: keep numbers that are not less than previous? Not monotonic.\n\nMaybe rule: keep numbers that are either first occurrence of each parity? Not.\n\nLet's examine other cases.\n\nCase2:\nInput: [63,74,48,91,25,9,91,69]\nOutput: [63,74,91]\nIndices:0,1,3. So keep first two elements and element at index 3 (91). Not include later 91 at index 6.\n\nCase3:\nInput: [46,24,88,10,68,64,84,24]\nOutput: [46,88]\nIndices 0,2. So keep first element and element at index 2.\n\nCase4:\nInput: [49,45,82,60,73,54,82]\nOutput: [49,82]\nIndices 0,2 (first 82). So keep first element and element at index 2.\n\nCase5:\nInput: [61,48,66,99,7]\nOutput: [61,66,99]\nIndices 0,2,3.\n\nCase6:\nInput: [57,16,0,4,76,78,7]\nOutput: [57,76,78]\nIndices 0,4,5.\n\nCase7:\nInput: [18,12,36,44,88]\nOutput: [18,36,44,88]\nIndices 0,2,3,4 (skip index1 12). So keep all except maybe those that are less than previous? Not.\n\nCase8:\nInput: [46,79,72,83,41,49,47]\nOutput: [46,79,83]\nIndices 0,1,3.\n\nCase9:\nInput: [25,44,0,36,31]\nOutput: [25,44]\nIndices 0,1.\n\nCase10:\nInput: [90,50,34,31,10,55,80,69]\nOutput: [90]\nOnly first element.\n\nObservations: Output always includes first element. Yes all outputs start with first element. Good.\n\nWhat else? Possibly output includes elements that are greater than all previous elements (record highs). Let's test.\n\nCase1: sequence: 5 (record), 10 (new max), 25 (new max), 57 (new max), 2 (no), 37 (no, less than 57), 82 (new max), 29 (no). Output matches record highs: 5,10,25,57,82. Yes!\n\nCase2: 63 (record), 74 (new max), 48 (no), 91 (new max), 25 (no), 9 (no), 91 (equal to max, not greater), 69 (no). Output: 63,74,91. Yes matches record highs (strictly greater). Note 91 appears again later but not included because not greater than current max (equal). Good.\n\nCase3: 46 (record), 24 (no), 88 (new max), 10 (no), 68 (no), 64 (no), 84 (new max? Wait 84 > 88? No, 84 < 88, so not). 24 (no). Output: 46,88. Yes record highs.\n\nCase4: 49 (record), 45 (no), 82 (new max), 60 (no), 73 (no), 54 (no), 82 (equal to max, not greater). Output: 49,82. Yes.\n\nCase5: 61 (record), 48 (no), 66 (new max), 99 (new max), 7 (no). Output: 61,66,99. Yes.\n\nCase6: 57 (record), 16 (no), 0 (no), 4 (no), 76 (new max), 78 (new max), 7 (no). Output: 57,76,78. Yes.\n\nCase7: 18 (record), 12 (no), 36 (new max), 44 (new max), 88 (new max). Output: 18,36,44,88. Yes.\n\nCase8: 46 (record), 79 (new max), 72 (no), 83 (new max), 41 (no), 49 (no), 47 (no). Output: 46,79,83. Yes.\n\nCase9: 25 (record), 44 (new max), 0 (no), 36 (no, less than 44), 31 (no). Output: 25,44. Yes.\n\nCase10: 90 (record), 50 (no), 34 (no), 31 (no), 10 (no), 55 (no), 80 (no), 69 (no). Output: 90. Yes.\n\nThus rule: output the list of \"record-breaking\" elements (strictly increasing maxima) as we traverse left to right.\n\nImplement function fn(x) that returns list of elements that are greater than all previous elements (including first element). Equivalent to keep elements where element > max_sofar (or first element always). Use simple loop.\n\nEdge cases: empty list? Not given but we can handle returning [].\n\nImplementation:\n\ndef fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result\n\nThat's it.\n\nNow produce answer with reasoning and ans tags.assistantfinal<reasoning>\nThe output list consists of the elements that set a new maximum when scanning the input from left to right.  \nThe first element is always kept (it is the initial maximum).  \nEach subsequent element is kept only if it is **strictly greater** than every element seen before it.  \nThus the function returns the \u201crecord\u2011breaking\u201d values of the sequence.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    result = []\n    max_seen = None\n    for v in x:\n        if max_seen is None or v > max_seen:\n            result.append(v)\n            max_seen = v\n    return result",
+                        "Reasoning": "The output list consists of the elements that set a new maximum when scanning the input from left to right.  \nThe first element is always kept (it is the initial maximum).  \nEach subsequent element is kept only if it is **strictly greater** than every element seen before it.  \nThus the function returns the \u201crecord\u2011breaking\u201d values of the sequence.",
+                        "TokenUsage": {
+                            "InputTokens": 497,
+                            "OutputTokens": 1493,
+                            "TotalTokens": 1990,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_sequence_or_bounded_Python",
+    "TaskSettings": {
+        "list_setting": "paper_clean",
+        "n_train": 10,
+        "n_test": 10,
+        "noise_ratio": 0.0,
+        "hypothesis": "Python_fn_x",
+        "python_syntax": "standard_Python",
+        "prompt_variant": "base_with_reasoning_and_ans",
+        "method": "shared_CE_pipeline_not_paper_SRR",
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "c175",
+            "tier": "L5",
+            "level": 5,
+            "levels": 5,
+            "axis": "reference_syntax_complexity",
+            "proxy": true,
+            "features": {
+                "nodes": 46,
+                "loops": 1,
+                "conditions": 1,
+                "calls": 1,
+                "subscripts": 3,
+                "comprehensions": 0,
+                "score": 67,
+                "population_rank": 212
+            }
+        },
+        "TrainingPoolSize": 10,
+        "ScheduledTrainingBudget": 10,
+        "EvaluationPoolSize": 10,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+        ]
+    }
+}

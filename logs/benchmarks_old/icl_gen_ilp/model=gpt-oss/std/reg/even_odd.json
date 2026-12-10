@@ -1,0 +1,246 @@
+{
+    "task_type": "ilp",
+    "benchmark_id": "even_odd",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nFor each input N, constants are 0..N-1. zero(0) holds; succ(i,j) holds exactly when j=i+1 and both are in the domain. Target arity: target/1. Training N=384; evaluation/CE N=512. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 384, \"atom\": \"target(104)\"} => true\n{\"num_constants\": 384, \"atom\": \"target(161)\"} => false\n{\"num_constants\": 384, \"atom\": \"target(10)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer target predicate from examples given background: zero(0) and succ(i,j) for i+1=j. So essentially we have natural numbers 0..N-1 with successor relation. Need to define target/1 that matches true for 104 and 10, false for 161. Likely target is something like \"even numbers\"? 104 even, 10 even, 161 odd. Could be \"multiple of 2\". Could also be \"less than 200\"? 161 less than 200 but false, so not that. Could be \"divisible by something else\"? 104 and 10 both divisible by 2, also 104 divisible by 13? 10 not. So even seems plausible.\n\nWe need to define target using only zero and succ. We can define even via recursion: even(0). even(X) :- succ(Y,X), odd(Y). odd(X) :- succ(Y,X), even(Y). Then target = even. But we need target/1 as target predicate. Could define target(X) :- zero(X). target(X) :- succ(Y,X), not target(Y) but we cannot use negation. So need to use auxiliary predicates even/1 and odd/1.\n\nDefine even(0). even(X) :- succ(Y,X), odd(Y). odd(X) :- succ(Y,X), even(Y). Then target(X) :- even(X). That's allowed: invented predicates even/1, odd/1.\n\nWe must ensure no other facts cause target true for 161. Let's see: Starting with even(0). Then odd(1) via succ(0,1) and even(0). Then even(2) via succ(1,2) and odd(1). Continue alternating, so even numbers true, odd false. So target(104) true, target(10) true, target(161) false (since 161 is odd). Works.\n\nWe need to output Horn program with clauses. Use lowercase predicate names: target, even, odd, zero, succ. Variables uppercase.\n\nClauses:\n\neven(0). but we cannot use constant 0 directly? We have zero(0) fact. We can use zero predicate to identify 0. So we can define even(X) :- zero(X). That's allowed.\n\nodd(X) :- succ(Y,X), even(Y). even(X) :- succ(Y,X), odd(Y). target(X) :- even(X).\n\nThat's 4 clauses. All have at most two body atoms, variables <=3.\n\nWe need to ensure zero is unary? zero(0) is a fact with arity 1. So we can use zero(X) in body.\n\nThus final program.\n\nNow produce reasoning summary and ans block.assistantfinal<reasoning>\nThe only background relations are the unary predicate\u202fzero/1 (true only for the constant\u202f0) and the binary successor\u202fsucc/2 (j = i+1).  \nFrom the three labeled examples, the true instances (10 and 104) are exactly the even numbers, while the false instance (161) is odd.  \nA classic Horn definition of even/odd numbers uses mutual recursion starting from\u202f0.  \nWe introduce two invented unary predicates\u202feven/1\u202fand\u202fodd/1.  \n-\u202feven holds for 0 (identified via\u202fzero).  \n-\u202fodd holds for a number whose predecessor is even.  \n-\u202feven holds for a number whose predecessor is odd.  \nFinally, the target predicate is defined as exactly the even numbers.  \nAll clauses respect the syntactic limits (\u22642 body atoms, \u22643 variables) and use only the given background predicates.\n</reasoning>\n\n<ans>\neven(X) :- zero(X).\nodd(X) :- succ(Y,X), even(Y).\neven(X) :- succ(Y,X), odd(Y).\ntarget(X) :- even(X).\n</ans>",
+                "Prediction": "even(X) :- zero(X).\nodd(X) :- succ(Y,X), even(Y).\neven(X) :- succ(Y,X), odd(Y).\ntarget(X) :- even(X).",
+                "Reasoning": "The only background relations are the unary predicate\u202fzero/1 (true only for the constant\u202f0) and the binary successor\u202fsucc/2 (j = i+1).  \nFrom the three labeled examples, the true instances (10 and 104) are exactly the even numbers, while the false instance (161) is odd.  \nA classic Horn definition of even/odd numbers uses mutual recursion starting from\u202f0.  \nWe introduce two invented unary predicates\u202feven/1\u202fand\u202fodd/1.  \n-\u202feven holds for 0 (identified via\u202fzero).  \n-\u202fodd holds for a number whose predecessor is even.  \n-\u202feven holds for a number whose predecessor is odd.  \nFinally, the target predicate is defined as exactly the even numbers.  \nAll clauses respect the syntactic limits (\u22642 body atoms, \u22643 variables) and use only the given background predicates.",
+                "TokenUsage": {
+                    "InputTokens": 506,
+                    "OutputTokens": 803,
+                    "TotalTokens": 1309,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 506,
+                    "KnownOutputTokens": 803,
+                    "Calls": [
+                        {
+                            "InputTokens": 506,
+                            "OutputTokens": 803,
+                            "TotalTokens": 1309,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "backend": "cvc5_python_api",
+                    "policy": "finite_Horn_ranked_smt_v1",
+                    "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                    "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                    "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                    "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                    "unbounded_rule_equivalence_proved": false,
+                    "contexts": [
+                        {
+                            "split": "train",
+                            "num_constants": 384,
+                            "target_atoms_checked": 384,
+                            "ground_atoms": 576,
+                            "encoded_atoms": 575,
+                            "ground_supports": 576
+                        },
+                        {
+                            "split": "eval",
+                            "num_constants": 512,
+                            "target_atoms_checked": 512,
+                            "ground_atoms": 768,
+                            "encoded_atoms": 767,
+                            "ground_supports": 768
+                        }
+                    ],
+                    "timeout_ms_per_check": 10000,
+                    "wall_seconds": 30,
+                    "max_work": 10000000,
+                    "max_facts_and_supports": 300000,
+                    "queries": 1,
+                    "complete": true,
+                    "fallback": null,
+                    "status": "finite_unsat",
+                    "elapsed_seconds": 1.953842
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 512,
+                    "correct": 512,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true,
+                    "mse": 0.0,
+                    "paper_success_threshold": 0.0001,
+                    "paper_symbolic_success": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 3,
+                "CurrentGuess": "even(X) :- zero(X).\nodd(X) :- succ(Y,X), even(Y).\neven(X) :- succ(Y,X), odd(Y).\ntarget(X) :- even(X).",
+                "CurrentGuessReasoning": "The only background relations are the unary predicate\u202fzero/1 (true only for the constant\u202f0) and the binary successor\u202fsucc/2 (j = i+1).  \nFrom the three labeled examples, the true instances (10 and 104) are exactly the even numbers, while the false instance (161) is odd.  \nA classic Horn definition of even/odd numbers uses mutual recursion starting from\u202f0.  \nWe introduce two invented unary predicates\u202feven/1\u202fand\u202fodd/1.  \n-\u202feven holds for 0 (identified via\u202fzero).  \n-\u202fodd holds for a number whose predecessor is even.  \n-\u202feven holds for a number whose predecessor is odd.  \nFinally, the target predicate is defined as exactly the even numbers.  \nAll clauses respect the syntactic limits (\u22642 body atoms, \u22643 variables) and use only the given background predicates.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nFor each input N, constants are 0..N-1. zero(0) holds; succ(i,j) holds exactly when j=i+1 and both are in the domain. Target arity: target/1. Training N=384; evaluation/CE N=512. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 384, \"atom\": \"target(104)\"} => true\n{\"num_constants\": 384, \"atom\": \"target(161)\"} => false\n{\"num_constants\": 384, \"atom\": \"target(10)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer target predicate from examples given background: zero(0) and succ(i,j) for i+1=j. So essentially we have natural numbers 0..N-1 with successor relation. Need to define target/1 that matches true for 104 and 10, false for 161. Likely target is something like \"even numbers\"? 104 even, 10 even, 161 odd. Could be \"multiple of 2\". Could also be \"less than 200\"? 161 less than 200 but false, so not that. Could be \"divisible by something else\"? 104 and 10 both divisible by 2, also 104 divisible by 13? 10 not. So even seems plausible.\n\nWe need to define target using only zero and succ. We can define even via recursion: even(0). even(X) :- succ(Y,X), odd(Y). odd(X) :- succ(Y,X), even(Y). Then target = even. But we need target/1 as target predicate. Could define target(X) :- zero(X). target(X) :- succ(Y,X), not target(Y) but we cannot use negation. So need to use auxiliary predicates even/1 and odd/1.\n\nDefine even(0). even(X) :- succ(Y,X), odd(Y). odd(X) :- succ(Y,X), even(Y). Then target(X) :- even(X). That's allowed: invented predicates even/1, odd/1.\n\nWe must ensure no other facts cause target true for 161. Let's see: Starting with even(0). Then odd(1) via succ(0,1) and even(0). Then even(2) via succ(1,2) and odd(1). Continue alternating, so even numbers true, odd false. So target(104) true, target(10) true, target(161) false (since 161 is odd). Works.\n\nWe need to output Horn program with clauses. Use lowercase predicate names: target, even, odd, zero, succ. Variables uppercase.\n\nClauses:\n\neven(0). but we cannot use constant 0 directly? We have zero(0) fact. We can use zero predicate to identify 0. So we can define even(X) :- zero(X). That's allowed.\n\nodd(X) :- succ(Y,X), even(Y). even(X) :- succ(Y,X), odd(Y). target(X) :- even(X).\n\nThat's 4 clauses. All have at most two body atoms, variables <=3.\n\nWe need to ensure zero is unary? zero(0) is a fact with arity 1. So we can use zero(X) in body.\n\nThus final program.\n\nNow produce reasoning summary and ans block.assistantfinal<reasoning>\nThe only background relations are the unary predicate\u202fzero/1 (true only for the constant\u202f0) and the binary successor\u202fsucc/2 (j = i+1).  \nFrom the three labeled examples, the true instances (10 and 104) are exactly the even numbers, while the false instance (161) is odd.  \nA classic Horn definition of even/odd numbers uses mutual recursion starting from\u202f0.  \nWe introduce two invented unary predicates\u202feven/1\u202fand\u202fodd/1.  \n-\u202feven holds for 0 (identified via\u202fzero).  \n-\u202fodd holds for a number whose predecessor is even.  \n-\u202feven holds for a number whose predecessor is odd.  \nFinally, the target predicate is defined as exactly the even numbers.  \nAll clauses respect the syntactic limits (\u22642 body atoms, \u22643 variables) and use only the given background predicates.\n</reasoning>\n\n<ans>\neven(X) :- zero(X).\nodd(X) :- succ(Y,X), even(Y).\neven(X) :- succ(Y,X), odd(Y).\ntarget(X) :- even(X).\n</ans>",
+                        "Prediction": "even(X) :- zero(X).\nodd(X) :- succ(Y,X), even(Y).\neven(X) :- succ(Y,X), odd(Y).\ntarget(X) :- even(X).",
+                        "Reasoning": "The only background relations are the unary predicate\u202fzero/1 (true only for the constant\u202f0) and the binary successor\u202fsucc/2 (j = i+1).  \nFrom the three labeled examples, the true instances (10 and 104) are exactly the even numbers, while the false instance (161) is odd.  \nA classic Horn definition of even/odd numbers uses mutual recursion starting from\u202f0.  \nWe introduce two invented unary predicates\u202feven/1\u202fand\u202fodd/1.  \n-\u202feven holds for 0 (identified via\u202fzero).  \n-\u202fodd holds for a number whose predecessor is even.  \n-\u202feven holds for a number whose predecessor is odd.  \nFinally, the target predicate is defined as exactly the even numbers.  \nAll clauses respect the syntactic limits (\u22642 body atoms, \u22643 variables) and use only the given background predicates.",
+                        "TokenUsage": {
+                            "InputTokens": 506,
+                            "OutputTokens": 803,
+                            "TotalTokens": 1309,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "backend": "cvc5_python_api",
+                            "policy": "finite_Horn_ranked_smt_v1",
+                            "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                            "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                            "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                            "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                            "unbounded_rule_equivalence_proved": false,
+                            "contexts": [
+                                {
+                                    "split": "train",
+                                    "num_constants": 384,
+                                    "target_atoms_checked": 384,
+                                    "ground_atoms": 576,
+                                    "encoded_atoms": 575,
+                                    "ground_supports": 576
+                                },
+                                {
+                                    "split": "eval",
+                                    "num_constants": 512,
+                                    "target_atoms_checked": 512,
+                                    "ground_atoms": 768,
+                                    "encoded_atoms": 767,
+                                    "ground_supports": 768
+                                }
+                            ],
+                            "timeout_ms_per_check": 10000,
+                            "wall_seconds": 30,
+                            "max_work": 10000000,
+                            "max_facts_and_supports": 300000,
+                            "queries": 1,
+                            "complete": true,
+                            "fallback": null,
+                            "status": "finite_unsat",
+                            "elapsed_seconds": 1.953842
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 512,
+                            "correct": 512,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true,
+                            "mse": 0.0,
+                            "paper_success_threshold": 0.0001,
+                            "paper_symbolic_success": true
+                        }
+                    }
+                ],
+                "InputTokens": 506,
+                "OutputTokens": 803,
+                "Counterexamples": [],
+                "TrainingExampleSource": "scheduled",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer target predicate from examples given background: zero(0) and succ(i,j) for i+1=j. So essentially we have natural numbers 0..N-1 with successor relation. Need to define target/1 that matches true for 104 and 10, false for 161. Likely target is something like \"even numbers\"? 104 even, 10 even, 161 odd. Could be \"multiple of 2\". Could also be \"less than 200\"? 161 less than 200 but false, so not that. Could be \"divisible by something else\"? 104 and 10 both divisible by 2, also 104 divisible by 13? 10 not. So even seems plausible.\n\nWe need to define target using only zero and succ. We can define even via recursion: even(0). even(X) :- succ(Y,X), odd(Y). odd(X) :- succ(Y,X), even(Y). Then target = even. But we need target/1 as target predicate. Could define target(X) :- zero(X). target(X) :- succ(Y,X), not target(Y) but we cannot use negation. So need to use auxiliary predicates even/1 and odd/1.\n\nDefine even(0). even(X) :- succ(Y,X), odd(Y). odd(X) :- succ(Y,X), even(Y). Then target(X) :- even(X). That's allowed: invented predicates even/1, odd/1.\n\nWe must ensure no other facts cause target true for 161. Let's see: Starting with even(0). Then odd(1) via succ(0,1) and even(0). Then even(2) via succ(1,2) and odd(1). Continue alternating, so even numbers true, odd false. So target(104) true, target(10) true, target(161) false (since 161 is odd). Works.\n\nWe need to output Horn program with clauses. Use lowercase predicate names: target, even, odd, zero, succ. Variables uppercase.\n\nClauses:\n\neven(0). but we cannot use constant 0 directly? We have zero(0) fact. We can use zero predicate to identify 0. So we can define even(X) :- zero(X). That's allowed.\n\nodd(X) :- succ(Y,X), even(Y). even(X) :- succ(Y,X), odd(Y). target(X) :- even(X).\n\nThat's 4 clauses. All have at most two body atoms, variables <=3.\n\nWe need to ensure zero is unary? zero(0) is a fact with arity 1. So we can use zero(X) in body.\n\nThus final program.\n\nNow produce reasoning summary and ans block.assistantfinal<reasoning>\nThe only background relations are the unary predicate\u202fzero/1 (true only for the constant\u202f0) and the binary successor\u202fsucc/2 (j = i+1).  \nFrom the three labeled examples, the true instances (10 and 104) are exactly the even numbers, while the false instance (161) is odd.  \nA classic Horn definition of even/odd numbers uses mutual recursion starting from\u202f0.  \nWe introduce two invented unary predicates\u202feven/1\u202fand\u202fodd/1.  \n-\u202feven holds for 0 (identified via\u202fzero).  \n-\u202fodd holds for a number whose predecessor is even.  \n-\u202feven holds for a number whose predecessor is odd.  \nFinally, the target predicate is defined as exactly the even numbers.  \nAll clauses respect the syntactic limits (\u22642 body atoms, \u22643 variables) and use only the given background predicates.\n</reasoning>\n\n<ans>\neven(X) :- zero(X).\nodd(X) :- succ(Y,X), even(Y).\neven(X) :- succ(Y,X), odd(Y).\ntarget(X) :- even(X).\n</ans>",
+                        "Prediction": "even(X) :- zero(X).\nodd(X) :- succ(Y,X), even(Y).\neven(X) :- succ(Y,X), odd(Y).\ntarget(X) :- even(X).",
+                        "Reasoning": "The only background relations are the unary predicate\u202fzero/1 (true only for the constant\u202f0) and the binary successor\u202fsucc/2 (j = i+1).  \nFrom the three labeled examples, the true instances (10 and 104) are exactly the even numbers, while the false instance (161) is odd.  \nA classic Horn definition of even/odd numbers uses mutual recursion starting from\u202f0.  \nWe introduce two invented unary predicates\u202feven/1\u202fand\u202fodd/1.  \n-\u202feven holds for 0 (identified via\u202fzero).  \n-\u202fodd holds for a number whose predecessor is even.  \n-\u202feven holds for a number whose predecessor is odd.  \nFinally, the target predicate is defined as exactly the even numbers.  \nAll clauses respect the syntactic limits (\u22642 body atoms, \u22643 variables) and use only the given background predicates.",
+                        "TokenUsage": {
+                            "InputTokens": 506,
+                            "OutputTokens": 803,
+                            "TotalTokens": 1309,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_finite_Horn_least_fixed_point",
+    "TaskSettings": {
+        "paper_url": "https://proceedings.mlr.press/v162/glanois22a.html",
+        "author_repository": "https://github.com/claireaoi/hierarchical-rule-induction",
+        "author_revision": "1a3a0465a5a5305ad8fec958901710dc6ead76e4",
+        "author_task": "EvenOdd",
+        "method": "LLM_CE_adaptation_not_HRI_optimizer",
+        "paper_max_depth": 4,
+        "paper_num_runs": 10,
+        "oracle_policy": "finite_Horn_ranked_smt_v1",
+        "oracle_backend": "cvc5_python_api",
+        "oracle_contexts": [
+            "train",
+            "eval"
+        ],
+        "oracle_semantics": "finite_least_fixed_point",
+        "oracle_timeout_ms_per_check": 10000,
+        "oracle_wall_seconds": 30,
+        "setting": "even_odd_scaleup",
+        "train_num_constants": 384,
+        "eval_num_constants": 512,
+        "train_examples": 384,
+        "eval_examples": 512,
+        "target_arity": 1,
+        "train_inference_steps": null,
+        "eval_inference_steps": null,
+        "sample_schedule": "shared_regex_geometric_scaling",
+        "default_start_size": 3,
+        "default_ce_start_size": 3,
+        "clean_labels": true,
+        "hypothesis": "positive_function_free_unary_binary_Horn",
+        "data_sampling": "pinned_author_generator_seeded_scaleup",
+        "hierarchy_bias": "HRI_R_star_layer_parameterization_not_enforced",
+        "paper_optimizer_reproduced": false,
+        "inference": "synchronous_boolean_least_fixed_point",
+        "parser_resource_limits": {
+            "max_clauses": 32,
+            "max_invented_predicates": 12
+        },
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "even_odd",
+            "tier": "L3",
+            "level": 3,
+            "levels": 3,
+            "axis": "relational_structure_and_recursive_construction",
+            "proxy": true,
+            "features": {
+                "annotation": "manual_a_priori"
+            }
+        },
+        "TrainingPoolSize": 384,
+        "ScheduledTrainingBudget": 384,
+        "EvaluationPoolSize": 512,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            3,
+            5,
+            9,
+            15,
+            26,
+            44,
+            76,
+            131,
+            224,
+            384
+        ]
+    }
+}

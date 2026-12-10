@@ -1,0 +1,268 @@
+{
+    "task_type": "ilp",
+    "benchmark_id": "less_than",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nFor each input N, constants are 0..N-1. zero(0) holds; succ(i,j) holds exactly when j=i+1 and both are in the domain. Target arity: target/2. Training N=20; evaluation/CE N=24. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 20, \"atom\": \"target(0,4)\"} => true\n{\"num_constants\": 20, \"atom\": \"target(13,5)\"} => false\n{\"num_constants\": 20, \"atom\": \"target(7,9)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer target predicate from examples given background: zero(0). succ(i,j) holds when j=i+1. Domain constants 0..N-1.\n\nWe have three labeled examples: target(0,4) true, target(13,5) false, target(7,9) true.\n\nWe need to produce a Horn program (positive, function-free) that defines target/2 consistent with these examples, using background predicates zero/1, succ/2. Possibly we can invent predicates.\n\nGoal: find a concise rule that matches true for (0,4) and (7,9) but false for (13,5). Many possibilities.\n\nWe need to ensure program works for any N (training N=20, evaluation N=24). So must be general.\n\nWe can think of target(X,Y) maybe meaning Y = X + 4? Check: 0+4=4 true, 7+4=11 not 9, so not that.\n\nMaybe target holds when Y = X + something modulo? 0->4 diff 4, 7->9 diff 2. Not consistent.\n\nMaybe target holds when X < Y? 0<4 true, 7<9 true, 13<5 false (since 13>5). That matches examples. So target could be \"X less than Y\". Using succ and zero we can define less-than relation.\n\nDefine lt(X,Y) via recursion: lt(X,Y) :- succ(X,Y). lt(X,Y) :- succ(X,Z), lt(Z,Y). Then target(X,Y) :- lt(X,Y). That would make target true for any X<Y, false otherwise.\n\nCheck examples: 0<4 true, 7<9 true, 13<5 false. Works.\n\nThus we need to produce Horn program with invented predicate lt/2 maybe.\n\nConstraints: each clause max two body atoms, at most three distinct variables. Our lt definition can be two clauses:\n\nlt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\n\nThat's two body atoms in second clause, okay.\n\nThen target(X,Y) :- lt(X,Y). That's one body atom.\n\nWe also need to declare target/2? Not needed but we just define.\n\nWe must not use arithmetic or constants.\n\nWe have zero/1 but not needed.\n\nWe must ensure no other unintended derivations cause target true for other pairs? The definition yields target true for all X<Y. That's fine; only need to be consistent with given examples, not necessarily exclusive.\n\nThus program within limits: invented predicate lt/2.\n\nWe have 3 clauses, 1 invented predicate.\n\nNow produce answer.\n\nNeed to include <reasoning> concise explanation, then <ans> with program.\n\nMake sure to end each clause with period.\n\nWrite:\n\nlt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).\n\nThat's it.\n\nCheck variable count: first clause uses X,Y distinct two variables. second clause uses X,Z,Y three variables distinct, okay. third clause uses X,Y.\n\nAll good.\n\nNow produce final.assistantfinal<reasoning>\nThe examples are satisfied exactly when the first argument is strictly less than the second.  \nUsing the given successor relation we can define a binary \u201cless\u2011than\u201d predicate `lt/2` recursively:\n* a direct successor gives `lt`.\n* transitivity via an intermediate point gives `lt`.\nTarget is then true for all pairs that satisfy `lt`. This yields `target(0,4)` and `target(7,9)` true, while `target(13,5)` is false because 13 is not less than 5.\n</reasoning>\n\n<ans>\nlt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).\n</ans>",
+                "Prediction": "lt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).",
+                "Reasoning": "The examples are satisfied exactly when the first argument is strictly less than the second.  \nUsing the given successor relation we can define a binary \u201cless\u2011than\u201d predicate `lt/2` recursively:\n* a direct successor gives `lt`.\n* transitivity via an intermediate point gives `lt`.\nTarget is then true for all pairs that satisfy `lt`. This yields `target(0,4)` and `target(7,9)` true, while `target(13,5)` is false because 13 is not less than 5.",
+                "TokenUsage": {
+                    "InputTokens": 512,
+                    "OutputTokens": 818,
+                    "TotalTokens": 1330,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 512,
+                    "KnownOutputTokens": 818,
+                    "Calls": [
+                        {
+                            "InputTokens": 512,
+                            "OutputTokens": 818,
+                            "TotalTokens": 1330,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "backend": "cvc5_python_api",
+                    "policy": "finite_Horn_ranked_smt_v1",
+                    "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                    "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                    "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                    "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                    "unbounded_rule_equivalence_proved": false,
+                    "contexts": [
+                        {
+                            "split": "train",
+                            "num_constants": 20,
+                            "target_atoms_checked": 400,
+                            "ground_atoms": 380,
+                            "encoded_atoms": 380,
+                            "ground_supports": 380
+                        },
+                        {
+                            "split": "eval",
+                            "num_constants": 24,
+                            "target_atoms_checked": 576,
+                            "ground_atoms": 552,
+                            "encoded_atoms": 552,
+                            "ground_supports": 552
+                        }
+                    ],
+                    "timeout_ms_per_check": 10000,
+                    "wall_seconds": 30,
+                    "max_work": 10000000,
+                    "max_facts_and_supports": 300000,
+                    "queries": 1,
+                    "complete": true,
+                    "fallback": null,
+                    "status": "finite_unsat",
+                    "elapsed_seconds": 0.132444
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 576,
+                    "correct": 576,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true,
+                    "mse": 0.0,
+                    "paper_success_threshold": 0.0001,
+                    "paper_symbolic_success": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 3,
+                "CurrentGuess": "lt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).",
+                "CurrentGuessReasoning": "The examples are satisfied exactly when the first argument is strictly less than the second.  \nUsing the given successor relation we can define a binary \u201cless\u2011than\u201d predicate `lt/2` recursively:\n* a direct successor gives `lt`.\n* transitivity via an intermediate point gives `lt`.\nTarget is then true for all pairs that satisfy `lt`. This yields `target(0,4)` and `target(7,9)` true, while `target(13,5)` is false because 13 is not less than 5.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "REGULARIZATION\nPrefer a concise rule or program that explains all examples. Avoid unnecessary special cases.\n\nInduce a positive function-free Horn program defining the target predicate from background knowledge and labeled ground atoms. The target's intended meaning is hidden; infer it from the examples.\nFor each input N, constants are 0..N-1. zero(0) holds; succ(i,j) holds exactly when j=i+1 and both are in the domain. Target arity: target/2. Training N=20; evaluation/CE N=24. Background facts supply no target labels.\nReturn clauses using lowercase predicate names and uppercase variables, e.g. head(X,Y) :- body1(X,Z), body2(Z,Y).\nEach clause has one head and one or two body atoms, at most three distinct variables, and ends with a period. The target arity is declared with the background below; invented predicates may be unary or binary. Recursive and mutually recursive definitions are allowed. Background predicates are immutable. true and false are nullary Boolean atoms. Use the given relational predicates declared in the background. Do not use Python, arithmetic, numeric constants in rules, function terms, negation, disjunction inside clauses, cuts or external calls. Multiple clauses express alternative derivations. Practical parser budgets are 32 clauses and 12 invented predicates; these are our resource limits, not the HRI hierarchy constraint.\nInference is synchronous Boolean forward chaining from empty invented/target relations until the finite least fixed point. There is no fixed six/eight-round cutoff in this scaleup setting. Each IO input specifies N and a ground target atom. Output only the Horn program inside the requested ans block, with a concise reasoning summary.\n\nLabeled ground atoms (JSON input => Boolean target truth):\n{\"num_constants\": 20, \"atom\": \"target(0,4)\"} => true\n{\"num_constants\": 20, \"atom\": \"target(13,5)\"} => false\n{\"num_constants\": 20, \"atom\": \"target(7,9)\"} => true\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer target predicate from examples given background: zero(0). succ(i,j) holds when j=i+1. Domain constants 0..N-1.\n\nWe have three labeled examples: target(0,4) true, target(13,5) false, target(7,9) true.\n\nWe need to produce a Horn program (positive, function-free) that defines target/2 consistent with these examples, using background predicates zero/1, succ/2. Possibly we can invent predicates.\n\nGoal: find a concise rule that matches true for (0,4) and (7,9) but false for (13,5). Many possibilities.\n\nWe need to ensure program works for any N (training N=20, evaluation N=24). So must be general.\n\nWe can think of target(X,Y) maybe meaning Y = X + 4? Check: 0+4=4 true, 7+4=11 not 9, so not that.\n\nMaybe target holds when Y = X + something modulo? 0->4 diff 4, 7->9 diff 2. Not consistent.\n\nMaybe target holds when X < Y? 0<4 true, 7<9 true, 13<5 false (since 13>5). That matches examples. So target could be \"X less than Y\". Using succ and zero we can define less-than relation.\n\nDefine lt(X,Y) via recursion: lt(X,Y) :- succ(X,Y). lt(X,Y) :- succ(X,Z), lt(Z,Y). Then target(X,Y) :- lt(X,Y). That would make target true for any X<Y, false otherwise.\n\nCheck examples: 0<4 true, 7<9 true, 13<5 false. Works.\n\nThus we need to produce Horn program with invented predicate lt/2 maybe.\n\nConstraints: each clause max two body atoms, at most three distinct variables. Our lt definition can be two clauses:\n\nlt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\n\nThat's two body atoms in second clause, okay.\n\nThen target(X,Y) :- lt(X,Y). That's one body atom.\n\nWe also need to declare target/2? Not needed but we just define.\n\nWe must not use arithmetic or constants.\n\nWe have zero/1 but not needed.\n\nWe must ensure no other unintended derivations cause target true for other pairs? The definition yields target true for all X<Y. That's fine; only need to be consistent with given examples, not necessarily exclusive.\n\nThus program within limits: invented predicate lt/2.\n\nWe have 3 clauses, 1 invented predicate.\n\nNow produce answer.\n\nNeed to include <reasoning> concise explanation, then <ans> with program.\n\nMake sure to end each clause with period.\n\nWrite:\n\nlt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).\n\nThat's it.\n\nCheck variable count: first clause uses X,Y distinct two variables. second clause uses X,Z,Y three variables distinct, okay. third clause uses X,Y.\n\nAll good.\n\nNow produce final.assistantfinal<reasoning>\nThe examples are satisfied exactly when the first argument is strictly less than the second.  \nUsing the given successor relation we can define a binary \u201cless\u2011than\u201d predicate `lt/2` recursively:\n* a direct successor gives `lt`.\n* transitivity via an intermediate point gives `lt`.\nTarget is then true for all pairs that satisfy `lt`. This yields `target(0,4)` and `target(7,9)` true, while `target(13,5)` is false because 13 is not less than 5.\n</reasoning>\n\n<ans>\nlt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).\n</ans>",
+                        "Prediction": "lt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).",
+                        "Reasoning": "The examples are satisfied exactly when the first argument is strictly less than the second.  \nUsing the given successor relation we can define a binary \u201cless\u2011than\u201d predicate `lt/2` recursively:\n* a direct successor gives `lt`.\n* transitivity via an intermediate point gives `lt`.\nTarget is then true for all pairs that satisfy `lt`. This yields `target(0,4)` and `target(7,9)` true, while `target(13,5)` is false because 13 is not less than 5.",
+                        "TokenUsage": {
+                            "InputTokens": 512,
+                            "OutputTokens": 818,
+                            "TotalTokens": 1330,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "backend": "cvc5_python_api",
+                            "policy": "finite_Horn_ranked_smt_v1",
+                            "encoding": "ground_Horn_closure_plus_well_founded_derivation_ranks",
+                            "grounding": "acyclic_query_grounding_or_recursive_positive_support_closure",
+                            "guarantee": "finite_least_fixed_point_on_declared_contexts",
+                            "domain": "training_label_pool_and_all_evaluation_target_atoms",
+                            "unbounded_rule_equivalence_proved": false,
+                            "contexts": [
+                                {
+                                    "split": "train",
+                                    "num_constants": 20,
+                                    "target_atoms_checked": 400,
+                                    "ground_atoms": 380,
+                                    "encoded_atoms": 380,
+                                    "ground_supports": 380
+                                },
+                                {
+                                    "split": "eval",
+                                    "num_constants": 24,
+                                    "target_atoms_checked": 576,
+                                    "ground_atoms": 552,
+                                    "encoded_atoms": 552,
+                                    "ground_supports": 552
+                                }
+                            ],
+                            "timeout_ms_per_check": 10000,
+                            "wall_seconds": 30,
+                            "max_work": 10000000,
+                            "max_facts_and_supports": 300000,
+                            "queries": 1,
+                            "complete": true,
+                            "fallback": null,
+                            "status": "finite_unsat",
+                            "elapsed_seconds": 0.132444
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 576,
+                            "correct": 576,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true,
+                            "mse": 0.0,
+                            "paper_success_threshold": 0.0001,
+                            "paper_symbolic_success": true
+                        }
+                    }
+                ],
+                "InputTokens": 512,
+                "OutputTokens": 818,
+                "Counterexamples": [
+                    [
+                        {
+                            "num_constants": 20,
+                            "atom": "target(0,4)"
+                        },
+                        true
+                    ],
+                    [
+                        {
+                            "num_constants": 20,
+                            "atom": "target(13,5)"
+                        },
+                        false
+                    ],
+                    [
+                        {
+                            "num_constants": 20,
+                            "atom": "target(7,9)"
+                        },
+                        true
+                    ]
+                ],
+                "TrainingExampleSource": "initial",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer target predicate from examples given background: zero(0). succ(i,j) holds when j=i+1. Domain constants 0..N-1.\n\nWe have three labeled examples: target(0,4) true, target(13,5) false, target(7,9) true.\n\nWe need to produce a Horn program (positive, function-free) that defines target/2 consistent with these examples, using background predicates zero/1, succ/2. Possibly we can invent predicates.\n\nGoal: find a concise rule that matches true for (0,4) and (7,9) but false for (13,5). Many possibilities.\n\nWe need to ensure program works for any N (training N=20, evaluation N=24). So must be general.\n\nWe can think of target(X,Y) maybe meaning Y = X + 4? Check: 0+4=4 true, 7+4=11 not 9, so not that.\n\nMaybe target holds when Y = X + something modulo? 0->4 diff 4, 7->9 diff 2. Not consistent.\n\nMaybe target holds when X < Y? 0<4 true, 7<9 true, 13<5 false (since 13>5). That matches examples. So target could be \"X less than Y\". Using succ and zero we can define less-than relation.\n\nDefine lt(X,Y) via recursion: lt(X,Y) :- succ(X,Y). lt(X,Y) :- succ(X,Z), lt(Z,Y). Then target(X,Y) :- lt(X,Y). That would make target true for any X<Y, false otherwise.\n\nCheck examples: 0<4 true, 7<9 true, 13<5 false. Works.\n\nThus we need to produce Horn program with invented predicate lt/2 maybe.\n\nConstraints: each clause max two body atoms, at most three distinct variables. Our lt definition can be two clauses:\n\nlt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\n\nThat's two body atoms in second clause, okay.\n\nThen target(X,Y) :- lt(X,Y). That's one body atom.\n\nWe also need to declare target/2? Not needed but we just define.\n\nWe must not use arithmetic or constants.\n\nWe have zero/1 but not needed.\n\nWe must ensure no other unintended derivations cause target true for other pairs? The definition yields target true for all X<Y. That's fine; only need to be consistent with given examples, not necessarily exclusive.\n\nThus program within limits: invented predicate lt/2.\n\nWe have 3 clauses, 1 invented predicate.\n\nNow produce answer.\n\nNeed to include <reasoning> concise explanation, then <ans> with program.\n\nMake sure to end each clause with period.\n\nWrite:\n\nlt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).\n\nThat's it.\n\nCheck variable count: first clause uses X,Y distinct two variables. second clause uses X,Z,Y three variables distinct, okay. third clause uses X,Y.\n\nAll good.\n\nNow produce final.assistantfinal<reasoning>\nThe examples are satisfied exactly when the first argument is strictly less than the second.  \nUsing the given successor relation we can define a binary \u201cless\u2011than\u201d predicate `lt/2` recursively:\n* a direct successor gives `lt`.\n* transitivity via an intermediate point gives `lt`.\nTarget is then true for all pairs that satisfy `lt`. This yields `target(0,4)` and `target(7,9)` true, while `target(13,5)` is false because 13 is not less than 5.\n</reasoning>\n\n<ans>\nlt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).\n</ans>",
+                        "Prediction": "lt(X,Y) :- succ(X,Y).\nlt(X,Y) :- succ(X,Z), lt(Z,Y).\ntarget(X,Y) :- lt(X,Y).",
+                        "Reasoning": "The examples are satisfied exactly when the first argument is strictly less than the second.  \nUsing the given successor relation we can define a binary \u201cless\u2011than\u201d predicate `lt/2` recursively:\n* a direct successor gives `lt`.\n* transitivity via an intermediate point gives `lt`.\nTarget is then true for all pairs that satisfy `lt`. This yields `target(0,4)` and `target(7,9)` true, while `target(13,5)` is false because 13 is not less than 5.",
+                        "TokenUsage": {
+                            "InputTokens": 512,
+                            "OutputTokens": 818,
+                            "TotalTokens": 1330,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_finite_Horn_least_fixed_point",
+    "TaskSettings": {
+        "paper_url": "https://proceedings.mlr.press/v162/glanois22a.html",
+        "author_repository": "https://github.com/claireaoi/hierarchical-rule-induction",
+        "author_revision": "1a3a0465a5a5305ad8fec958901710dc6ead76e4",
+        "author_task": "LessThan",
+        "method": "LLM_CE_adaptation_not_HRI_optimizer",
+        "paper_max_depth": 4,
+        "paper_num_runs": 10,
+        "oracle_policy": "finite_Horn_ranked_smt_v1",
+        "oracle_backend": "cvc5_python_api",
+        "oracle_contexts": [
+            "train",
+            "eval"
+        ],
+        "oracle_semantics": "finite_least_fixed_point",
+        "oracle_timeout_ms_per_check": 10000,
+        "oracle_wall_seconds": 30,
+        "setting": "less_than_scaleup",
+        "train_num_constants": 20,
+        "eval_num_constants": 24,
+        "train_examples": 400,
+        "eval_examples": 576,
+        "target_arity": 2,
+        "train_inference_steps": null,
+        "eval_inference_steps": null,
+        "sample_schedule": "shared_regex_geometric_scaling",
+        "default_start_size": 3,
+        "default_ce_start_size": 3,
+        "clean_labels": true,
+        "hypothesis": "positive_function_free_unary_binary_Horn",
+        "data_sampling": "seeded_sparse_scaleup_adaptation_not_author_random_sampler",
+        "hierarchy_bias": "HRI_R_star_layer_parameterization_not_enforced",
+        "paper_optimizer_reproduced": false,
+        "inference": "synchronous_boolean_least_fixed_point",
+        "parser_resource_limits": {
+            "max_clauses": 32,
+            "max_invented_predicates": 12
+        },
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "less_than",
+            "tier": "L1",
+            "level": 1,
+            "levels": 3,
+            "axis": "relational_structure_and_recursive_construction",
+            "proxy": true,
+            "features": {
+                "annotation": "manual_a_priori"
+            }
+        },
+        "TrainingPoolSize": 400,
+        "ScheduledTrainingBudget": 400,
+        "EvaluationPoolSize": 576,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            3,
+            5,
+            9,
+            15,
+            26,
+            45,
+            78,
+            135,
+            232,
+            400
+        ]
+    }
+}

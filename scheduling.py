@@ -1,5 +1,17 @@
 """Round budgets shared by regex and benchmark runners."""
-from math import exp, log
+from math import exp, isfinite, log
+
+
+def geometric_sizes(total, start, factor):
+    """Natural accumulation schedule with guaranteed progress after integer rounding."""
+    if total < 1 or start < 1 or not isfinite(factor) or factor <= 1:
+        raise ValueError('Training total/start must be positive and scale_factor must be finite and greater than 1')
+    sizes = []
+    current = start
+    while current < total:
+        sizes.append(current)
+        current = max(current+1,int(current*factor))
+    return sizes+[total]
 
 
 def round_schedule(sizes, rounds=10):

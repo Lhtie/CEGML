@@ -1,0 +1,731 @@
+{
+    "task_type": "list_functions",
+    "benchmark_id": "c232",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [17, 90, 3, 1, 47, 41]\nOutput: [33]\nInput: [29, 89, 79]\nOutput: [66]\nInput: [87, 80, 0, 37, 55, 26, 14]\nOutput: [43]\nInput: [57, 76, 78]\nOutput: [70]\nInput: [46, 47, 48, 61, 23, 22]\nOutput: [41]\nInput: [49, 35, 61, 83]\nOutput: [57]\nInput: [22, 19, 93, 73]\nOutput: [52]\nInput: [98, 34, 86, 30]\nOutput: [62]\nInput: [89, 43, 58, 43, 81, 48]\nOutput: [60]\nInput: [54, 13, 68, 42]\nOutput: [44]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to find rule mapping list of integers to a single integer list (single element). Look at examples.\n\nWe need to deduce function. Let's compute some possible operations: maybe average, sum, median, something modulo.\n\nCompute sums:\n\n1) [17,90,3,1,47,41] sum = 17+90+3+1+47+41 = 199. Output 33. 199 mod something? 199 mod 100 = 99. Not 33. 199/6 \u224833.1667. Maybe floor of average? Average = 199/6 = 33.1667 -> floor 33 matches output 33. Good.\n\nCheck second: [29,89,79] sum = 197. Average = 197/3 = 65.666... floor = 65 not 66. Ceil = 66 matches output 66. Hmm first case floor gave 33, but average floor 33 matches. Ceil would be 34. So not consistent.\n\nMaybe round to nearest integer? 33.166 rounds to 33. 65.666 rounds to 66 (since .666 > .5). That matches both. So output is round(average) to nearest integer (standard rounding .5 up). Let's test others.\n\nThird: [87,80,0,37,55,26,14] sum = 87+80+0+37+55+26+14 = 299. Count 7. Average = 42.7142857. Rounded nearest = 43. Output 43 matches.\n\nFourth: [57,76,78] sum = 211. avg = 70.3333. Rounded = 70. Output 70 matches.\n\nFifth: [46,47,48,61,23,22] sum = 247. avg = 247/6 = 41.1667. Rounded = 41. Output 41 matches.\n\nSixth: [49,35,61,83] sum = 228. avg = 57.0. Rounded = 57. Output 57 matches.\n\nSeventh: [22,19,93,73] sum = 207. avg = 51.75. Rounded = 52. Output 52 matches.\n\nEighth: [98,34,86,30] sum = 248. avg = 62.0. Output 62 matches.\n\nNinth: [89,43,58,43,81,48] sum = 362. avg = 362/6 = 60.3333. Rounded = 60. Output 60 matches.\n\nTenth: [54,13,68,42] sum = 177. avg = 44.25. Rounded = 44. Output 44 matches.\n\nThus rule: compute arithmetic mean of list, round to nearest integer (with .5 up). Return as list containing that integer.\n\nImplementation: def fn(x): return [int(round(sum(x)/len(x)))].\n\nBut Python's round uses bankers rounding (ties to even) in Python 3. For .5 case, we need .5 up. However none of examples have .5 exactly? Let's check if any average exactly .5? Not given. But to be safe, we can implement custom rounding: int(math.floor(avg+0.5)). That always rounds .5 up.\n\nSo:\n\nimport math\n\ndef fn(x):\n    if not x:\n        return []\n    avg = sum(x)/len(x)\n    return [int(math.floor(avg+0.5))]\n\nEdge cases: empty list? Not needed.\n\nReturn list.\n\nNow produce answer with reasoning and ans tags.assistantfinal<reasoning>\nAll given examples map a list of integers to a single integer that is the arithmetic mean of the numbers, rounded to the nearest whole number (with .5 rounded up).  \nFor each input list `x` we compute  \n\n```\naverage = sum(x) / len(x)\nresult  = round to nearest integer (0.5 \u2192 up)\n```\n\nand return it inside a one\u2011element list.  \nIn Python, to avoid the \u201cbanker\u2019s rounding\u201d of `round()`, we add\u202f0.5 and take the floor.\n\n</reasoning>\n\n<ans>\n```python\nimport math\n\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    avg = sum(x) / len(x)\n    return [int(math.floor(avg + 0.5))]\n```\n</ans>",
+                "Prediction": "import math\n\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    avg = sum(x) / len(x)\n    return [int(math.floor(avg + 0.5))]",
+                "Reasoning": "All given examples map a list of integers to a single integer that is the arithmetic mean of the numbers, rounded to the nearest whole number (with .5 rounded up).  \nFor each input list `x` we compute  \n\n```\naverage = sum(x) / len(x)\nresult  = round to nearest integer (0.5 \u2192 up)\n```\n\nand return it inside a one\u2011element list.  \nIn Python, to avoid the \u201cbanker\u2019s rounding\u201d of `round()`, we add\u202f0.5 and take the floor.",
+                "TokenUsage": {
+                    "InputTokens": 380,
+                    "OutputTokens": 948,
+                    "TotalTokens": 1328,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 380,
+                    "KnownOutputTokens": 948,
+                    "Calls": [
+                        {
+                            "InputTokens": 380,
+                            "OutputTokens": 948,
+                            "TotalTokens": 1328,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": false,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 0.9,
+                "CandidateValid": true,
+                "OracleStatus": "rejected",
+                "OracleCounterexamples": [
+                    [
+                        [
+                            48,
+                            56,
+                            16,
+                            2
+                        ],
+                        [
+                            30
+                        ]
+                    ],
+                    [
+                        [
+                            40,
+                            28,
+                            1,
+                            93
+                        ],
+                        [
+                            40
+                        ]
+                    ],
+                    [
+                        [
+                            16,
+                            47,
+                            68,
+                            97,
+                            59,
+                            56,
+                            64,
+                            77
+                        ],
+                        [
+                            60
+                        ]
+                    ],
+                    [
+                        [
+                            66,
+                            33,
+                            42,
+                            5
+                        ],
+                        [
+                            36
+                        ]
+                    ],
+                    [
+                        [
+                            64,
+                            5,
+                            2,
+                            58,
+                            63,
+                            70,
+                            89,
+                            69
+                        ],
+                        [
+                            52
+                        ]
+                    ],
+                    [
+                        [
+                            59,
+                            28,
+                            67,
+                            14,
+                            99,
+                            12
+                        ],
+                        [
+                            46
+                        ]
+                    ],
+                    [
+                        [
+                            9,
+                            42,
+                            20,
+                            11,
+                            49,
+                            79,
+                            21,
+                            29
+                        ],
+                        [
+                            32
+                        ]
+                    ],
+                    [
+                        [
+                            80,
+                            96,
+                            36,
+                            52,
+                            36,
+                            81,
+                            48,
+                            71
+                        ],
+                        [
+                            62
+                        ]
+                    ]
+                ],
+                "OracleDetails": {
+                    "policy": "bounded_search_no_counterexample_v1",
+                    "guarantee": "heuristic_not_global_proof",
+                    "symbolic_status": "unsupported",
+                    "symbolic_domain": {
+                        "length_min": 3,
+                        "length_max": 8,
+                        "element_min": 0,
+                        "element_max": 100
+                    },
+                    "concrete_examples_checked": 532,
+                    "concrete_disagreements": 31,
+                    "symbolic_error": null
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 10,
+                    "correct": 9,
+                    "sample_accuracy": 0.9,
+                    "all_test_correct": false
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 10,
+                "CurrentGuess": "import math\n\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    avg = sum(x) / len(x)\n    return [int(math.floor(avg + 0.5))]",
+                "CurrentGuessReasoning": "All given examples map a list of integers to a single integer that is the arithmetic mean of the numbers, rounded to the nearest whole number (with .5 rounded up).  \nFor each input list `x` we compute  \n\n```\naverage = sum(x) / len(x)\nresult  = round to nearest integer (0.5 \u2192 up)\n```\n\nand return it inside a one\u2011element list.  \nIn Python, to avoid the \u201cbanker\u2019s rounding\u201d of `round()`, we add\u202f0.5 and take the floor.",
+                "Accuracy": 0,
+                "Logs": [
+                    {
+                        "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [17, 90, 3, 1, 47, 41]\nOutput: [33]\nInput: [29, 89, 79]\nOutput: [66]\nInput: [87, 80, 0, 37, 55, 26, 14]\nOutput: [43]\nInput: [57, 76, 78]\nOutput: [70]\nInput: [46, 47, 48, 61, 23, 22]\nOutput: [41]\nInput: [49, 35, 61, 83]\nOutput: [57]\nInput: [22, 19, 93, 73]\nOutput: [52]\nInput: [98, 34, 86, 30]\nOutput: [62]\nInput: [89, 43, 58, 43, 81, 48]\nOutput: [60]\nInput: [54, 13, 68, 42]\nOutput: [44]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to find rule mapping list of integers to a single integer list (single element). Look at examples.\n\nWe need to deduce function. Let's compute some possible operations: maybe average, sum, median, something modulo.\n\nCompute sums:\n\n1) [17,90,3,1,47,41] sum = 17+90+3+1+47+41 = 199. Output 33. 199 mod something? 199 mod 100 = 99. Not 33. 199/6 \u224833.1667. Maybe floor of average? Average = 199/6 = 33.1667 -> floor 33 matches output 33. Good.\n\nCheck second: [29,89,79] sum = 197. Average = 197/3 = 65.666... floor = 65 not 66. Ceil = 66 matches output 66. Hmm first case floor gave 33, but average floor 33 matches. Ceil would be 34. So not consistent.\n\nMaybe round to nearest integer? 33.166 rounds to 33. 65.666 rounds to 66 (since .666 > .5). That matches both. So output is round(average) to nearest integer (standard rounding .5 up). Let's test others.\n\nThird: [87,80,0,37,55,26,14] sum = 87+80+0+37+55+26+14 = 299. Count 7. Average = 42.7142857. Rounded nearest = 43. Output 43 matches.\n\nFourth: [57,76,78] sum = 211. avg = 70.3333. Rounded = 70. Output 70 matches.\n\nFifth: [46,47,48,61,23,22] sum = 247. avg = 247/6 = 41.1667. Rounded = 41. Output 41 matches.\n\nSixth: [49,35,61,83] sum = 228. avg = 57.0. Rounded = 57. Output 57 matches.\n\nSeventh: [22,19,93,73] sum = 207. avg = 51.75. Rounded = 52. Output 52 matches.\n\nEighth: [98,34,86,30] sum = 248. avg = 62.0. Output 62 matches.\n\nNinth: [89,43,58,43,81,48] sum = 362. avg = 362/6 = 60.3333. Rounded = 60. Output 60 matches.\n\nTenth: [54,13,68,42] sum = 177. avg = 44.25. Rounded = 44. Output 44 matches.\n\nThus rule: compute arithmetic mean of list, round to nearest integer (with .5 up). Return as list containing that integer.\n\nImplementation: def fn(x): return [int(round(sum(x)/len(x)))].\n\nBut Python's round uses bankers rounding (ties to even) in Python 3. For .5 case, we need .5 up. However none of examples have .5 exactly? Let's check if any average exactly .5? Not given. But to be safe, we can implement custom rounding: int(math.floor(avg+0.5)). That always rounds .5 up.\n\nSo:\n\nimport math\n\ndef fn(x):\n    if not x:\n        return []\n    avg = sum(x)/len(x)\n    return [int(math.floor(avg+0.5))]\n\nEdge cases: empty list? Not needed.\n\nReturn list.\n\nNow produce answer with reasoning and ans tags.assistantfinal<reasoning>\nAll given examples map a list of integers to a single integer that is the arithmetic mean of the numbers, rounded to the nearest whole number (with .5 rounded up).  \nFor each input list `x` we compute  \n\n```\naverage = sum(x) / len(x)\nresult  = round to nearest integer (0.5 \u2192 up)\n```\n\nand return it inside a one\u2011element list.  \nIn Python, to avoid the \u201cbanker\u2019s rounding\u201d of `round()`, we add\u202f0.5 and take the floor.\n\n</reasoning>\n\n<ans>\n```python\nimport math\n\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    avg = sum(x) / len(x)\n    return [int(math.floor(avg + 0.5))]\n```\n</ans>",
+                        "Prediction": "import math\n\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    avg = sum(x) / len(x)\n    return [int(math.floor(avg + 0.5))]",
+                        "Reasoning": "All given examples map a list of integers to a single integer that is the arithmetic mean of the numbers, rounded to the nearest whole number (with .5 rounded up).  \nFor each input list `x` we compute  \n\n```\naverage = sum(x) / len(x)\nresult  = round to nearest integer (0.5 \u2192 up)\n```\n\nand return it inside a one\u2011element list.  \nIn Python, to avoid the \u201cbanker\u2019s rounding\u201d of `round()`, we add\u202f0.5 and take the floor.",
+                        "TokenUsage": {
+                            "InputTokens": 380,
+                            "OutputTokens": 948,
+                            "TotalTokens": 1328,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": false,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 0.9,
+                        "CandidateValid": true,
+                        "OracleStatus": "rejected",
+                        "OracleCounterexamples": [
+                            [
+                                [
+                                    48,
+                                    56,
+                                    16,
+                                    2
+                                ],
+                                [
+                                    30
+                                ]
+                            ],
+                            [
+                                [
+                                    40,
+                                    28,
+                                    1,
+                                    93
+                                ],
+                                [
+                                    40
+                                ]
+                            ],
+                            [
+                                [
+                                    16,
+                                    47,
+                                    68,
+                                    97,
+                                    59,
+                                    56,
+                                    64,
+                                    77
+                                ],
+                                [
+                                    60
+                                ]
+                            ],
+                            [
+                                [
+                                    66,
+                                    33,
+                                    42,
+                                    5
+                                ],
+                                [
+                                    36
+                                ]
+                            ],
+                            [
+                                [
+                                    64,
+                                    5,
+                                    2,
+                                    58,
+                                    63,
+                                    70,
+                                    89,
+                                    69
+                                ],
+                                [
+                                    52
+                                ]
+                            ],
+                            [
+                                [
+                                    59,
+                                    28,
+                                    67,
+                                    14,
+                                    99,
+                                    12
+                                ],
+                                [
+                                    46
+                                ]
+                            ],
+                            [
+                                [
+                                    9,
+                                    42,
+                                    20,
+                                    11,
+                                    49,
+                                    79,
+                                    21,
+                                    29
+                                ],
+                                [
+                                    32
+                                ]
+                            ],
+                            [
+                                [
+                                    80,
+                                    96,
+                                    36,
+                                    52,
+                                    36,
+                                    81,
+                                    48,
+                                    71
+                                ],
+                                [
+                                    62
+                                ]
+                            ]
+                        ],
+                        "OracleDetails": {
+                            "policy": "bounded_search_no_counterexample_v1",
+                            "guarantee": "heuristic_not_global_proof",
+                            "symbolic_status": "unsupported",
+                            "symbolic_domain": {
+                                "length_min": 3,
+                                "length_max": 8,
+                                "element_min": 0,
+                                "element_max": 100
+                            },
+                            "concrete_examples_checked": 532,
+                            "concrete_disagreements": 31,
+                            "symbolic_error": null
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 10,
+                            "correct": 9,
+                            "sample_accuracy": 0.9,
+                            "all_test_correct": false
+                        }
+                    }
+                ],
+                "InputTokens": 380,
+                "OutputTokens": 948,
+                "Counterexamples": [
+                    [
+                        [
+                            17,
+                            90,
+                            3,
+                            1,
+                            47,
+                            41
+                        ],
+                        [
+                            33
+                        ]
+                    ],
+                    [
+                        [
+                            29,
+                            89,
+                            79
+                        ],
+                        [
+                            66
+                        ]
+                    ],
+                    [
+                        [
+                            87,
+                            80,
+                            0,
+                            37,
+                            55,
+                            26,
+                            14
+                        ],
+                        [
+                            43
+                        ]
+                    ],
+                    [
+                        [
+                            57,
+                            76,
+                            78
+                        ],
+                        [
+                            70
+                        ]
+                    ],
+                    [
+                        [
+                            46,
+                            47,
+                            48,
+                            61,
+                            23,
+                            22
+                        ],
+                        [
+                            41
+                        ]
+                    ],
+                    [
+                        [
+                            49,
+                            35,
+                            61,
+                            83
+                        ],
+                        [
+                            57
+                        ]
+                    ],
+                    [
+                        [
+                            22,
+                            19,
+                            93,
+                            73
+                        ],
+                        [
+                            52
+                        ]
+                    ],
+                    [
+                        [
+                            98,
+                            34,
+                            86,
+                            30
+                        ],
+                        [
+                            62
+                        ]
+                    ],
+                    [
+                        [
+                            89,
+                            43,
+                            58,
+                            43,
+                            81,
+                            48
+                        ],
+                        [
+                            60
+                        ]
+                    ],
+                    [
+                        [
+                            54,
+                            13,
+                            68,
+                            42
+                        ],
+                        [
+                            44
+                        ]
+                    ]
+                ],
+                "TrainingExampleSource": "initial",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to find rule mapping list of integers to a single integer list (single element). Look at examples.\n\nWe need to deduce function. Let's compute some possible operations: maybe average, sum, median, something modulo.\n\nCompute sums:\n\n1) [17,90,3,1,47,41] sum = 17+90+3+1+47+41 = 199. Output 33. 199 mod something? 199 mod 100 = 99. Not 33. 199/6 \u224833.1667. Maybe floor of average? Average = 199/6 = 33.1667 -> floor 33 matches output 33. Good.\n\nCheck second: [29,89,79] sum = 197. Average = 197/3 = 65.666... floor = 65 not 66. Ceil = 66 matches output 66. Hmm first case floor gave 33, but average floor 33 matches. Ceil would be 34. So not consistent.\n\nMaybe round to nearest integer? 33.166 rounds to 33. 65.666 rounds to 66 (since .666 > .5). That matches both. So output is round(average) to nearest integer (standard rounding .5 up). Let's test others.\n\nThird: [87,80,0,37,55,26,14] sum = 87+80+0+37+55+26+14 = 299. Count 7. Average = 42.7142857. Rounded nearest = 43. Output 43 matches.\n\nFourth: [57,76,78] sum = 211. avg = 70.3333. Rounded = 70. Output 70 matches.\n\nFifth: [46,47,48,61,23,22] sum = 247. avg = 247/6 = 41.1667. Rounded = 41. Output 41 matches.\n\nSixth: [49,35,61,83] sum = 228. avg = 57.0. Rounded = 57. Output 57 matches.\n\nSeventh: [22,19,93,73] sum = 207. avg = 51.75. Rounded = 52. Output 52 matches.\n\nEighth: [98,34,86,30] sum = 248. avg = 62.0. Output 62 matches.\n\nNinth: [89,43,58,43,81,48] sum = 362. avg = 362/6 = 60.3333. Rounded = 60. Output 60 matches.\n\nTenth: [54,13,68,42] sum = 177. avg = 44.25. Rounded = 44. Output 44 matches.\n\nThus rule: compute arithmetic mean of list, round to nearest integer (with .5 up). Return as list containing that integer.\n\nImplementation: def fn(x): return [int(round(sum(x)/len(x)))].\n\nBut Python's round uses bankers rounding (ties to even) in Python 3. For .5 case, we need .5 up. However none of examples have .5 exactly? Let's check if any average exactly .5? Not given. But to be safe, we can implement custom rounding: int(math.floor(avg+0.5)). That always rounds .5 up.\n\nSo:\n\nimport math\n\ndef fn(x):\n    if not x:\n        return []\n    avg = sum(x)/len(x)\n    return [int(math.floor(avg+0.5))]\n\nEdge cases: empty list? Not needed.\n\nReturn list.\n\nNow produce answer with reasoning and ans tags.assistantfinal<reasoning>\nAll given examples map a list of integers to a single integer that is the arithmetic mean of the numbers, rounded to the nearest whole number (with .5 rounded up).  \nFor each input list `x` we compute  \n\n```\naverage = sum(x) / len(x)\nresult  = round to nearest integer (0.5 \u2192 up)\n```\n\nand return it inside a one\u2011element list.  \nIn Python, to avoid the \u201cbanker\u2019s rounding\u201d of `round()`, we add\u202f0.5 and take the floor.\n\n</reasoning>\n\n<ans>\n```python\nimport math\n\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    avg = sum(x) / len(x)\n    return [int(math.floor(avg + 0.5))]\n```\n</ans>",
+                        "Prediction": "import math\n\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    avg = sum(x) / len(x)\n    return [int(math.floor(avg + 0.5))]",
+                        "Reasoning": "All given examples map a list of integers to a single integer that is the arithmetic mean of the numbers, rounded to the nearest whole number (with .5 rounded up).  \nFor each input list `x` we compute  \n\n```\naverage = sum(x) / len(x)\nresult  = round to nearest integer (0.5 \u2192 up)\n```\n\nand return it inside a one\u2011element list.  \nIn Python, to avoid the \u201cbanker\u2019s rounding\u201d of `round()`, we add\u202f0.5 and take the floor.",
+                        "TokenUsage": {
+                            "InputTokens": 380,
+                            "OutputTokens": 948,
+                            "TotalTokens": 1328,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ]
+            },
+            {
+                "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [17, 90, 3, 1, 47, 41]\nOutput: [33]\nInput: [29, 89, 79]\nOutput: [66]\nInput: [87, 80, 0, 37, 55, 26, 14]\nOutput: [43]\nInput: [57, 76, 78]\nOutput: [70]\nInput: [46, 47, 48, 61, 23, 22]\nOutput: [41]\nInput: [49, 35, 61, 83]\nOutput: [57]\nInput: [22, 19, 93, 73]\nOutput: [52]\nInput: [98, 34, 86, 30]\nOutput: [62]\nInput: [89, 43, 58, 43, 81, 48]\nOutput: [60]\nInput: [54, 13, 68, 42]\nOutput: [44]\nInput: [48, 56, 16, 2]\nOutput: [30]\nInput: [40, 28, 1, 93]\nOutput: [40]\nInput: [16, 47, 68, 97, 59, 56, 64, 77]\nOutput: [60]\nInput: [66, 33, 42, 5]\nOutput: [36]\nInput: [64, 5, 2, 58, 63, 70, 89, 69]\nOutput: [52]\nInput: [59, 28, 67, 14, 99, 12]\nOutput: [46]\nInput: [9, 42, 20, 11, 49, 79, 21, 29]\nOutput: [32]\nInput: [80, 96, 36, 52, 36, 81, 48, 71]\nOutput: [62]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\nPrevious reasoning:\nAll given examples map a list of integers to a single integer that is the arithmetic mean of the numbers, rounded to the nearest whole number (with .5 rounded up).  \nFor each input list `x` we compute  \n\n```\naverage = sum(x) / len(x)\nresult  = round to nearest integer (0.5 \u2192 up)\n```\n\nand return it inside a one\u2011element list.  \nIn Python, to avoid the \u201cbanker\u2019s rounding\u201d of `round()`, we add\u202f0.5 and take the floor.\nPrevious hypothesis: import math\n\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    avg = sum(x) / len(x)\n    return [int(math.floor(avg + 0.5))]\nNew counterexamples:\nInput: [48, 56, 16, 2]\nOutput: [30]\nInput: [40, 28, 1, 93]\nOutput: [40]\nInput: [16, 47, 68, 97, 59, 56, 64, 77]\nOutput: [60]\nInput: [66, 33, 42, 5]\nOutput: [36]\nInput: [64, 5, 2, 58, 63, 70, 89, 69]\nOutput: [52]\nInput: [59, 28, 67, 14, 99, 12]\nOutput: [46]\nInput: [9, 42, 20, 11, 49, 79, 21, 29]\nOutput: [32]\nInput: [80, 96, 36, 52, 36, 81, 48, 71]\nOutput: [62]\nRevise the hypothesis using these examples.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to find rule mapping list to single integer list. Let's compute averages for given examples to see if matches.\n\nI'll compute quickly.\n\n1) [17,90,3,1,47,41] sum = 17+90=107, +3=110, +1=111, +47=158, +41=199. len=6. avg=199/6=33.1667. Rounded nearest =33. Output 33 matches.\n\n2) [29,89,79] sum=197 len3 avg=65.6667 round=66 matches.\n\n3) [87,80,0,37,55,26,14] sum=87+80=167+0=167+37=204+55=259+26=285+14=299 len7 avg=42.714 round=43 matches.\n\n4) [57,76,78] sum=211 len3 avg=70.333 round=70 matches.\n\n5) [46,47,48,61,23,22] sum=46+47=93+48=141+61=202+23=225+22=247 len6 avg=41.1667 round=41 matches.\n\n6) [49,35,61,83] sum=228 len4 avg=57 exactly? 228/4=57. Output 57 matches.\n\n7) [22,19,93,73] sum=207 len4 avg=51.75 round? nearest integer 52 (since .75). Output 52 matches.\n\n8) [98,34,86,30] sum=248 len4 avg=62 exactly. Output 62 matches.\n\n9) [89,43,58,43,81,48] sum=89+43=132+58=190+43=233+81=314+48=362 len6 avg=60.333 round=60 matches.\n\n10) [54,13,68,42] sum=177 len4 avg=44.25 round=44 matches.\n\n11) [48,56,16,2] sum=122 len4 avg=30.5 round? nearest integer with .5 up =>31? But output is 30. Hmm discrepancy. Let's compute: 122/4=30.5. Output 30, not 31. So rule not simple rounding up .5.\n\nMaybe they use floor of average? Let's test earlier examples: Example 1 avg 33.166 floor 33 matches. Example2 avg 65.666 floor 65 not 66. So not floor.\n\nMaybe they use round to nearest even (banker's rounding) which would round .5 to even number. 30.5 rounds to 30 (even). Python's round uses banker's rounding. Let's test earlier .75 case: 51.75 round -> 52 (since .75 > .5). That's fine. .5 case only appears here. Also check other .5 cases? Example 40,28,1,93 sum=162 len4 avg=40.5 output 40. So they round .5 to even (banker's). Example 16,47,68,97,59,56,64,77 sum? compute: 16+47=63+68=131+97=228+59=287+56=343+64=407+77=484. len8 avg=60.5 output 60 (even). Example 66,33,42,5 sum=146 len4 avg=36.5 output 36 (even). Example 64,5,2,58,63,70,89,69 sum: 64+5=69+2=71+58=129+63=192+70=262+89=351+69=420 len8 avg=52.5 output 52 (even). Example 59,28,67,14,99,12 sum=279 len6 avg=46.5 output 46 (even). Example 9,42,20,11,49,79,21,29 sum: 9+42=51+20=71+11=82+49=131+79=210+21=231+29=260 len8 avg=32.5 output 32 (even). Example 80,96,36,52,36,81,48,71 sum: 80+96=176+36=212+52=264+36=300+81=381+48=429+71=500 len8 avg=62.5 output 62 (even). So rule: compute arithmetic mean, then round to nearest integer using \"round half to even\" (banker's rounding). That's Python's built-in round for floats (but note Python's round returns int for single argument). However Python's round uses bankers rounding for .5 cases. So we can just use round(avg). But need to ensure we get int. For Python 3, round returns int when ndigits omitted. So function:\n\ndef fn(x):\n    if not x: return []\n    return [round(sum(x)/len(x))]\n\nCheck earlier .5 cases produce even numbers as outputs. Works.\n\nEdge: earlier example 2 avg 65.666 round -> 66 correct. Example 1 33.166 round ->33 correct.\n\nThus final answer.\n\nProvide reasoning and function.\n\nassistantfinal<reasoning>\nAll examples compute the arithmetic mean of the input numbers and then round it to the nearest integer using *banker\u2019s rounding* (round\u2011half\u2011to\u2011even).  \nPython\u2019s built\u2011in `round` implements exactly this rule, so the function can simply return the rounded mean inside a one\u2011element list. An empty input list is handled by returning an empty list.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    return [round(sum(x) / len(x))]\n```\n</ans>",
+                "Prediction": "def fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    return [round(sum(x) / len(x))]",
+                "Reasoning": "All examples compute the arithmetic mean of the input numbers and then round it to the nearest integer using *banker\u2019s rounding* (round\u2011half\u2011to\u2011even).  \nPython\u2019s built\u2011in `round` implements exactly this rule, so the function can simply return the rounded mean inside a one\u2011element list. An empty input list is handled by returning an empty list.",
+                "TokenUsage": {
+                    "InputTokens": 968,
+                    "OutputTokens": 1254,
+                    "TotalTokens": 2222,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 968,
+                    "KnownOutputTokens": 1254,
+                    "Calls": [
+                        {
+                            "InputTokens": 968,
+                            "OutputTokens": 1254,
+                            "TotalTokens": 2222,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "policy": "bounded_search_no_counterexample_v1",
+                    "guarantee": "heuristic_not_global_proof",
+                    "symbolic_status": "unsupported",
+                    "symbolic_domain": {
+                        "length_min": 3,
+                        "length_max": 8,
+                        "element_min": 0,
+                        "element_max": 100
+                    },
+                    "concrete_examples_checked": 532,
+                    "concrete_disagreements": 0,
+                    "symbolic_error": null
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 10,
+                    "correct": 10,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true
+                },
+                "epoch": 1,
+                "NumTrainingSamples": 18,
+                "CurrentGuess": "def fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    return [round(sum(x) / len(x))]",
+                "CurrentGuessReasoning": "All examples compute the arithmetic mean of the input numbers and then round it to the nearest integer using *banker\u2019s rounding* (round\u2011half\u2011to\u2011even).  \nPython\u2019s built\u2011in `round` implements exactly this rule, so the function can simply return the rounded mean inside a one\u2011element list. An empty input list is handled by returning an empty list.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [17, 90, 3, 1, 47, 41]\nOutput: [33]\nInput: [29, 89, 79]\nOutput: [66]\nInput: [87, 80, 0, 37, 55, 26, 14]\nOutput: [43]\nInput: [57, 76, 78]\nOutput: [70]\nInput: [46, 47, 48, 61, 23, 22]\nOutput: [41]\nInput: [49, 35, 61, 83]\nOutput: [57]\nInput: [22, 19, 93, 73]\nOutput: [52]\nInput: [98, 34, 86, 30]\nOutput: [62]\nInput: [89, 43, 58, 43, 81, 48]\nOutput: [60]\nInput: [54, 13, 68, 42]\nOutput: [44]\nInput: [48, 56, 16, 2]\nOutput: [30]\nInput: [40, 28, 1, 93]\nOutput: [40]\nInput: [16, 47, 68, 97, 59, 56, 64, 77]\nOutput: [60]\nInput: [66, 33, 42, 5]\nOutput: [36]\nInput: [64, 5, 2, 58, 63, 70, 89, 69]\nOutput: [52]\nInput: [59, 28, 67, 14, 99, 12]\nOutput: [46]\nInput: [9, 42, 20, 11, 49, 79, 21, 29]\nOutput: [32]\nInput: [80, 96, 36, 52, 36, 81, 48, 71]\nOutput: [62]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\nPrevious reasoning:\nAll given examples map a list of integers to a single integer that is the arithmetic mean of the numbers, rounded to the nearest whole number (with .5 rounded up).  \nFor each input list `x` we compute  \n\n```\naverage = sum(x) / len(x)\nresult  = round to nearest integer (0.5 \u2192 up)\n```\n\nand return it inside a one\u2011element list.  \nIn Python, to avoid the \u201cbanker\u2019s rounding\u201d of `round()`, we add\u202f0.5 and take the floor.\nPrevious hypothesis: import math\n\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    avg = sum(x) / len(x)\n    return [int(math.floor(avg + 0.5))]\nNew counterexamples:\nInput: [48, 56, 16, 2]\nOutput: [30]\nInput: [40, 28, 1, 93]\nOutput: [40]\nInput: [16, 47, 68, 97, 59, 56, 64, 77]\nOutput: [60]\nInput: [66, 33, 42, 5]\nOutput: [36]\nInput: [64, 5, 2, 58, 63, 70, 89, 69]\nOutput: [52]\nInput: [59, 28, 67, 14, 99, 12]\nOutput: [46]\nInput: [9, 42, 20, 11, 49, 79, 21, 29]\nOutput: [32]\nInput: [80, 96, 36, 52, 36, 81, 48, 71]\nOutput: [62]\nRevise the hypothesis using these examples.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to find rule mapping list to single integer list. Let's compute averages for given examples to see if matches.\n\nI'll compute quickly.\n\n1) [17,90,3,1,47,41] sum = 17+90=107, +3=110, +1=111, +47=158, +41=199. len=6. avg=199/6=33.1667. Rounded nearest =33. Output 33 matches.\n\n2) [29,89,79] sum=197 len3 avg=65.6667 round=66 matches.\n\n3) [87,80,0,37,55,26,14] sum=87+80=167+0=167+37=204+55=259+26=285+14=299 len7 avg=42.714 round=43 matches.\n\n4) [57,76,78] sum=211 len3 avg=70.333 round=70 matches.\n\n5) [46,47,48,61,23,22] sum=46+47=93+48=141+61=202+23=225+22=247 len6 avg=41.1667 round=41 matches.\n\n6) [49,35,61,83] sum=228 len4 avg=57 exactly? 228/4=57. Output 57 matches.\n\n7) [22,19,93,73] sum=207 len4 avg=51.75 round? nearest integer 52 (since .75). Output 52 matches.\n\n8) [98,34,86,30] sum=248 len4 avg=62 exactly. Output 62 matches.\n\n9) [89,43,58,43,81,48] sum=89+43=132+58=190+43=233+81=314+48=362 len6 avg=60.333 round=60 matches.\n\n10) [54,13,68,42] sum=177 len4 avg=44.25 round=44 matches.\n\n11) [48,56,16,2] sum=122 len4 avg=30.5 round? nearest integer with .5 up =>31? But output is 30. Hmm discrepancy. Let's compute: 122/4=30.5. Output 30, not 31. So rule not simple rounding up .5.\n\nMaybe they use floor of average? Let's test earlier examples: Example 1 avg 33.166 floor 33 matches. Example2 avg 65.666 floor 65 not 66. So not floor.\n\nMaybe they use round to nearest even (banker's rounding) which would round .5 to even number. 30.5 rounds to 30 (even). Python's round uses banker's rounding. Let's test earlier .75 case: 51.75 round -> 52 (since .75 > .5). That's fine. .5 case only appears here. Also check other .5 cases? Example 40,28,1,93 sum=162 len4 avg=40.5 output 40. So they round .5 to even (banker's). Example 16,47,68,97,59,56,64,77 sum? compute: 16+47=63+68=131+97=228+59=287+56=343+64=407+77=484. len8 avg=60.5 output 60 (even). Example 66,33,42,5 sum=146 len4 avg=36.5 output 36 (even). Example 64,5,2,58,63,70,89,69 sum: 64+5=69+2=71+58=129+63=192+70=262+89=351+69=420 len8 avg=52.5 output 52 (even). Example 59,28,67,14,99,12 sum=279 len6 avg=46.5 output 46 (even). Example 9,42,20,11,49,79,21,29 sum: 9+42=51+20=71+11=82+49=131+79=210+21=231+29=260 len8 avg=32.5 output 32 (even). Example 80,96,36,52,36,81,48,71 sum: 80+96=176+36=212+52=264+36=300+81=381+48=429+71=500 len8 avg=62.5 output 62 (even). So rule: compute arithmetic mean, then round to nearest integer using \"round half to even\" (banker's rounding). That's Python's built-in round for floats (but note Python's round returns int for single argument). However Python's round uses bankers rounding for .5 cases. So we can just use round(avg). But need to ensure we get int. For Python 3, round returns int when ndigits omitted. So function:\n\ndef fn(x):\n    if not x: return []\n    return [round(sum(x)/len(x))]\n\nCheck earlier .5 cases produce even numbers as outputs. Works.\n\nEdge: earlier example 2 avg 65.666 round -> 66 correct. Example 1 33.166 round ->33 correct.\n\nThus final answer.\n\nProvide reasoning and function.\n\nassistantfinal<reasoning>\nAll examples compute the arithmetic mean of the input numbers and then round it to the nearest integer using *banker\u2019s rounding* (round\u2011half\u2011to\u2011even).  \nPython\u2019s built\u2011in `round` implements exactly this rule, so the function can simply return the rounded mean inside a one\u2011element list. An empty input list is handled by returning an empty list.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    return [round(sum(x) / len(x))]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    return [round(sum(x) / len(x))]",
+                        "Reasoning": "All examples compute the arithmetic mean of the input numbers and then round it to the nearest integer using *banker\u2019s rounding* (round\u2011half\u2011to\u2011even).  \nPython\u2019s built\u2011in `round` implements exactly this rule, so the function can simply return the rounded mean inside a one\u2011element list. An empty input list is handled by returning an empty list.",
+                        "TokenUsage": {
+                            "InputTokens": 968,
+                            "OutputTokens": 1254,
+                            "TotalTokens": 2222,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "policy": "bounded_search_no_counterexample_v1",
+                            "guarantee": "heuristic_not_global_proof",
+                            "symbolic_status": "unsupported",
+                            "symbolic_domain": {
+                                "length_min": 3,
+                                "length_max": 8,
+                                "element_min": 0,
+                                "element_max": 100
+                            },
+                            "concrete_examples_checked": 532,
+                            "concrete_disagreements": 0,
+                            "symbolic_error": null
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 10,
+                            "correct": 10,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true
+                        }
+                    }
+                ],
+                "InputTokens": 968,
+                "OutputTokens": 1254,
+                "Counterexamples": [
+                    [
+                        [
+                            48,
+                            56,
+                            16,
+                            2
+                        ],
+                        [
+                            30
+                        ]
+                    ],
+                    [
+                        [
+                            40,
+                            28,
+                            1,
+                            93
+                        ],
+                        [
+                            40
+                        ]
+                    ],
+                    [
+                        [
+                            16,
+                            47,
+                            68,
+                            97,
+                            59,
+                            56,
+                            64,
+                            77
+                        ],
+                        [
+                            60
+                        ]
+                    ],
+                    [
+                        [
+                            66,
+                            33,
+                            42,
+                            5
+                        ],
+                        [
+                            36
+                        ]
+                    ],
+                    [
+                        [
+                            64,
+                            5,
+                            2,
+                            58,
+                            63,
+                            70,
+                            89,
+                            69
+                        ],
+                        [
+                            52
+                        ]
+                    ],
+                    [
+                        [
+                            59,
+                            28,
+                            67,
+                            14,
+                            99,
+                            12
+                        ],
+                        [
+                            46
+                        ]
+                    ],
+                    [
+                        [
+                            9,
+                            42,
+                            20,
+                            11,
+                            49,
+                            79,
+                            21,
+                            29
+                        ],
+                        [
+                            32
+                        ]
+                    ],
+                    [
+                        [
+                            80,
+                            96,
+                            36,
+                            52,
+                            36,
+                            81,
+                            48,
+                            71
+                        ],
+                        [
+                            62
+                        ]
+                    ]
+                ],
+                "TrainingExampleSource": "counterexample",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to find rule mapping list to single integer list. Let's compute averages for given examples to see if matches.\n\nI'll compute quickly.\n\n1) [17,90,3,1,47,41] sum = 17+90=107, +3=110, +1=111, +47=158, +41=199. len=6. avg=199/6=33.1667. Rounded nearest =33. Output 33 matches.\n\n2) [29,89,79] sum=197 len3 avg=65.6667 round=66 matches.\n\n3) [87,80,0,37,55,26,14] sum=87+80=167+0=167+37=204+55=259+26=285+14=299 len7 avg=42.714 round=43 matches.\n\n4) [57,76,78] sum=211 len3 avg=70.333 round=70 matches.\n\n5) [46,47,48,61,23,22] sum=46+47=93+48=141+61=202+23=225+22=247 len6 avg=41.1667 round=41 matches.\n\n6) [49,35,61,83] sum=228 len4 avg=57 exactly? 228/4=57. Output 57 matches.\n\n7) [22,19,93,73] sum=207 len4 avg=51.75 round? nearest integer 52 (since .75). Output 52 matches.\n\n8) [98,34,86,30] sum=248 len4 avg=62 exactly. Output 62 matches.\n\n9) [89,43,58,43,81,48] sum=89+43=132+58=190+43=233+81=314+48=362 len6 avg=60.333 round=60 matches.\n\n10) [54,13,68,42] sum=177 len4 avg=44.25 round=44 matches.\n\n11) [48,56,16,2] sum=122 len4 avg=30.5 round? nearest integer with .5 up =>31? But output is 30. Hmm discrepancy. Let's compute: 122/4=30.5. Output 30, not 31. So rule not simple rounding up .5.\n\nMaybe they use floor of average? Let's test earlier examples: Example 1 avg 33.166 floor 33 matches. Example2 avg 65.666 floor 65 not 66. So not floor.\n\nMaybe they use round to nearest even (banker's rounding) which would round .5 to even number. 30.5 rounds to 30 (even). Python's round uses banker's rounding. Let's test earlier .75 case: 51.75 round -> 52 (since .75 > .5). That's fine. .5 case only appears here. Also check other .5 cases? Example 40,28,1,93 sum=162 len4 avg=40.5 output 40. So they round .5 to even (banker's). Example 16,47,68,97,59,56,64,77 sum? compute: 16+47=63+68=131+97=228+59=287+56=343+64=407+77=484. len8 avg=60.5 output 60 (even). Example 66,33,42,5 sum=146 len4 avg=36.5 output 36 (even). Example 64,5,2,58,63,70,89,69 sum: 64+5=69+2=71+58=129+63=192+70=262+89=351+69=420 len8 avg=52.5 output 52 (even). Example 59,28,67,14,99,12 sum=279 len6 avg=46.5 output 46 (even). Example 9,42,20,11,49,79,21,29 sum: 9+42=51+20=71+11=82+49=131+79=210+21=231+29=260 len8 avg=32.5 output 32 (even). Example 80,96,36,52,36,81,48,71 sum: 80+96=176+36=212+52=264+36=300+81=381+48=429+71=500 len8 avg=62.5 output 62 (even). So rule: compute arithmetic mean, then round to nearest integer using \"round half to even\" (banker's rounding). That's Python's built-in round for floats (but note Python's round returns int for single argument). However Python's round uses bankers rounding for .5 cases. So we can just use round(avg). But need to ensure we get int. For Python 3, round returns int when ndigits omitted. So function:\n\ndef fn(x):\n    if not x: return []\n    return [round(sum(x)/len(x))]\n\nCheck earlier .5 cases produce even numbers as outputs. Works.\n\nEdge: earlier example 2 avg 65.666 round -> 66 correct. Example 1 33.166 round ->33 correct.\n\nThus final answer.\n\nProvide reasoning and function.\n\nassistantfinal<reasoning>\nAll examples compute the arithmetic mean of the input numbers and then round it to the nearest integer using *banker\u2019s rounding* (round\u2011half\u2011to\u2011even).  \nPython\u2019s built\u2011in `round` implements exactly this rule, so the function can simply return the rounded mean inside a one\u2011element list. An empty input list is handled by returning an empty list.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    return [round(sum(x) / len(x))]\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    if not x:                     # handle empty list just in case\n        return []\n    return [round(sum(x) / len(x))]",
+                        "Reasoning": "All examples compute the arithmetic mean of the input numbers and then round it to the nearest integer using *banker\u2019s rounding* (round\u2011half\u2011to\u2011even).  \nPython\u2019s built\u2011in `round` implements exactly this rule, so the function can simply return the rounded mean inside a one\u2011element list. An empty input list is handled by returning an empty list.",
+                        "TokenUsage": {
+                            "InputTokens": 968,
+                            "OutputTokens": 1254,
+                            "TotalTokens": 2222,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_sequence_or_bounded_Python",
+    "TaskSettings": {
+        "list_setting": "paper_clean",
+        "n_train": 10,
+        "n_test": 10,
+        "noise_ratio": 0.0,
+        "hypothesis": "Python_fn_x",
+        "python_syntax": "standard_Python",
+        "prompt_variant": "base_with_reasoning_and_ans",
+        "method": "shared_CE_pipeline_not_paper_SRR",
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "c232",
+            "tier": "L3",
+            "level": 3,
+            "levels": 5,
+            "axis": "reference_syntax_complexity",
+            "proxy": true,
+            "features": {
+                "nodes": 22,
+                "loops": 0,
+                "conditions": 0,
+                "calls": 3,
+                "subscripts": 0,
+                "comprehensions": 0,
+                "score": 31,
+                "population_rank": 132
+            }
+        },
+        "TrainingPoolSize": 10,
+        "ScheduledTrainingBudget": 10,
+        "EvaluationPoolSize": 10,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+        ]
+    }
+}

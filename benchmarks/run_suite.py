@@ -6,7 +6,6 @@ import argparse
 import hashlib
 import json
 import os
-import random
 from pathlib import Path
 import shlex
 import subprocess
@@ -14,103 +13,20 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ("cryptography", "list_functions", "instruction_induction", "scan", "ilp")
-SMOKE = {"cryptography": ["caesar:0"], "list_functions": ["c102"],
-         "instruction_induction": ["antonyms"], "scan": ["simple"], "ilp": ["even_succ"]}
+from tasks.benchmarks import default_benchmark_ids
+SMOKE = {task: [ident] for task, ident in default_benchmark_ids().items()}
 
 
-def list_complexity_tiers():
-    """Five equal-size reference-AST rank bands, shared with the full catalog."""
-    from benchmarks.difficulty import catalog
-    entries=[e for e in catalog()['settings'] if e['task']=='list_functions']
-    return [sorted((e['features']['score'],e['id']) for e in entries if e['level']==level)
-            for level in range(1,6)]
-
-
-def balanced_settings(selected, list_per_tier, crypto_per_family, sample_seed):
-    if list_per_tier < 1 or crypto_per_family < 1:
-        raise ValueError("Balanced sample counts must be positive")
-    available = settings("all", selected)
-    chosen = set()
-    # Independent random streams keep each task's selection stable under --task filters.
-    from benchmarks.difficulty import annotation
-    # A cyclic allocation balances both the three families and the three
-    # information-coverage tiers, even when per-family count is not /3.
-    for family_index,family in enumerate(("caesar", "atbash", "keyboard")):
-        ids = [pair for pair in available if pair[0] == "cryptography"
-               and pair[1].startswith(family + ":")]
-        if not ids: continue
-        base,remainder=divmod(crypto_per_family,3)
-        for level in range(1,4):
-            pool=[pair for pair in ids if annotation(*pair)['level']==level]
-            count=base+int((level-1-family_index)%3<remainder)
-            if count>len(pool):
-                raise ValueError(f"Requested more samples than available for {family}/L{level}")
-            chosen.update(random.Random(f"{sample_seed}:crypto:{family}:L{level}").sample(pool,count))
-    if any(task == "list_functions" for task, _ in available):
-        for i, tier in enumerate(list_complexity_tiers()):
-            if list_per_tier > len(tier):
-                raise ValueError("Requested more list samples than available in a tier")
-            picked = random.Random(f"{sample_seed}:list:{i}").sample(tier, list_per_tier)
-            chosen.update(("list_functions", ident) for _, ident in picked)
-    chosen.update(pair for pair in available if pair[0] == "instruction_induction")
-    if any(task == "scan" for task,_ in available):
-        for level in range(1,5):
-            pool=[pair for pair in available if pair[0]=='scan' and annotation(*pair)['level']==level]
-            chosen.update(random.Random(f"{sample_seed}:scan:L{level}").sample(pool,2))
-    if any(task == "ilp" for task, _ in available):
-        from benchmarks.ilp_settings import BALANCED_IDS
-        wanted = {("ilp", ident) for ident in BALANCED_IDS}
-        missing = wanted - set(available)
-        if missing:
-            raise ValueError(f"Missing balanced ILP data; run datasets/ilp/prepare.py: {sorted(missing)}")
-        chosen.update(wanted)
-    return [pair for pair in available if pair in chosen]
-
-
-def settings(suite="all", selected=None, *, list_per_tier=2, crypto_per_family=2, sample_seed=43):
+def settings(suite="all", selected=None):
     """Discover IDs from the data, checking paired train/test files exist."""
     selected = selected or TASKS
-    if suite == "balanced":
-        return balanced_settings(selected, list_per_tier, crypto_per_family, sample_seed)
+    if suite not in {"all", "smoke"}:
+        raise ValueError(f"Unknown suite {suite!r}; choose all or smoke")
     if suite == "smoke":
         return [(task, ident) for task in TASKS if task in selected for ident in SMOKE[task]]
-    data = ROOT / "datasets"
-    found = []
-    for task in TASKS:
-        if task not in selected:
-            continue
-        if task == "cryptography":
-            for family in ("caesar", "atbash", "keyboard"):
-                path = data / "cryptography/raw" / f"{family}.jsonl"
-                rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-                found.extend((task, f"{family}:{i}") for i in range(len(rows)))
-        elif task == "list_functions":
-            path = data / "list_functions/raw/list_functions.jsonl"
-            ids = sorted({json.loads(line)["id"] for line in path.read_text().splitlines() if line.strip()})
-            found.extend((task, ident) for ident in ids)
-        elif task == "ilp":
-            folder = data / "ilp"
-            for path in sorted(folder.glob("*.json")):
-                from benchmarks.ilp_settings import SPECS
-                if path.stem not in SPECS:
-                    raise ValueError(f"Unregistered ILP dataset: {path.name}")
-                found.append((task,path.stem))
-        elif task == "instruction_induction":
-            folder = data / "instruction_induction/raw"
-            for path in sorted((folder / "induce").glob("*.json")):
-                if not (folder / "execute" / path.name).is_file():
-                    raise ValueError(f"Missing execution data for {path.stem}")
-                found.append((task, path.stem))
-        else:
-            folder = data / "scan/raw"
-            for path in sorted(folder.glob("tasks_train_*.txt")):
-                split = path.stem.removeprefix("tasks_train_")
-                if not (folder / f"tasks_test_{split}.txt").is_file():
-                    raise ValueError(f"Missing SCAN test split {split}")
-                found.append((task, split))
-        if not any(name == task for name, _ in found):
-            raise ValueError(f"No data found for {task}")
-    return found
+    from tasks.benchmarks import get_task_module
+    return [(task, ident) for task in TASKS if task in selected
+            for ident in get_task_module(task).setting_ids()]
 
 
 def main(argv=None):
@@ -124,11 +40,8 @@ def main(argv=None):
                         help=argparse.SUPPRESS)
     parser.add_argument("--runner", choices=("icl", "icl_gen", "both"),
                         help="Experiment type (default: icl)")
-    parser.add_argument("--suite", choices=("smoke", "all", "balanced"), default="smoke",
-                        help="smoke: one default per task; all: every setting; balanced: stratified smaller suite")
-    parser.add_argument("--list-per-tier", type=int, default=2, help="Balanced suite: list functions per each of five AST rank bands")
-    parser.add_argument("--crypto-per-family", type=int, default=2, help="Balanced suite: instances per cipher family")
-    parser.add_argument("--sample-seed", type=int, default=43, help="Balanced selection seed; independent of model/run seed")
+    parser.add_argument("--suite", choices=("smoke", "all"), default="smoke",
+                        help="smoke: one default per task; all: every active setting")
     parser.add_argument("--task", action="extend", nargs="+", choices=TASKS,
                         help="Restrict to one or more tasks; also repeatable")
     parser.add_argument("--mode", choices=("std", "ce", "both"), default="both")
@@ -142,12 +55,20 @@ def main(argv=None):
     if args.runner and args.runner_positional and args.runner != args.runner_positional:
         parser.error("Conflicting positional runner and --runner")
     args.runner = args.runner or args.runner_positional or "icl"
+    if not args.dry_run:
+        from .check import require_environment,catalog_issues
+        try:
+            require_environment(args.task or TASKS,args.mkey,args.runner)
+            stale = catalog_issues()
+        except (RuntimeError,OSError,ValueError) as exc:
+            parser.error(str(exc))
+        if stale:
+            parser.error('; '.join(stale))
     reserved = {"--task_type", "--benchmark_id", "--mkey", "--outdir", "--use_ce", "--use_reg"}
     if any(arg.split("=", 1)[0] in reserved for arg in extra):
         parser.error("Task, benchmark ID, model, output directory, CE mode and regularization are controlled by the suite")
     try:
-        instances = settings(args.suite, args.task, list_per_tier=args.list_per_tier,
-                             crypto_per_family=args.crypto_per_family, sample_seed=args.sample_seed)
+        instances = settings(args.suite, args.task)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     runners = ("icl", "icl_gen") if args.runner == "both" else (args.runner,)
@@ -155,16 +76,10 @@ def main(argv=None):
     total = len(instances) * len(runners) * len(modes)
     counts = {task: sum(name == task for name, _ in instances) for task in TASKS}
     print(f"Suite={args.suite}; settings={len(instances)} {counts}; jobs={total}", flush=True)
-    if args.suite == "balanced":
-        print(f"Selection seed={args.sample_seed}; list tiers={args.list_per_tier} each; "
-              f"cipher families={args.crypto_per_family} each, balanced across three coverage tiers; "
-              "instruction=8/tier, SCAN=2/tier, ILP=2/tier. "
-              "All tiers are task-specific proxies, not measured model difficulty.", flush=True)
     from benchmarks.difficulty import annotation, catalog, CATALOG
     plan={"difficulty_catalog_version":catalog()['version'],
           "difficulty_catalog_sha256":hashlib.sha256(CATALOG.read_bytes()).hexdigest(),"suite":args.suite,
-          "sample_seed":args.sample_seed,"runner":args.runner,"mode":args.mode,"mkey":args.mkey,
-          "list_per_tier":args.list_per_tier,"crypto_per_family":args.crypto_per_family,
+          "runner":args.runner,"mode":args.mode,"mkey":args.mkey,
           "extra_args":extra,"jobs":total,
           "settings":[{"task":task,"id":ident,"difficulty":annotation(task,ident)} for task,ident in instances]}
     if args.manifest or not args.dry_run:

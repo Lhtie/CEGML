@@ -1,0 +1,348 @@
+{
+    "task_type": "list_functions",
+    "benchmark_id": "c237",
+    "pipeline": "regex_run_episode",
+    "runs": [
+        [
+            {
+                "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [7, 27, 25, 12, 25]\nOutput: [7, 34, 59, 71]\nInput: [19, 15, 2, 26, 23, 17, 2]\nOutput: [19, 34, 36, 62, 85, 102]\nInput: [0, 9, 13, 9, 12, 29, 0]\nOutput: [0, 9, 22, 34, 63]\nInput: [14, 8, 8, 28, 21, 14, 8, 28]\nOutput: [14, 22, 50, 71]\nInput: [28, 16, 7, 7, 19, 3, 15, 24]\nOutput: [28, 44, 51, 70, 73, 88, 112]\nInput: [21, 10, 5, 20, 20, 21]\nOutput: [21, 31, 36, 56]\nInput: [6, 25, 7, 25, 25, 15, 18]\nOutput: [6, 31, 38, 53, 71]\nInput: [17, 17, 11, 17, 23, 11, 6, 23, 17]\nOutput: [17, 28, 51, 57]\nInput: [20, 30, 30, 30, 16]\nOutput: [20, 50, 66]\nInput: [16, 3, 14, 30, 14]\nOutput: [16, 19, 33, 63]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of ints, output list shorter (some elements removed). Possibly cumulative sum of distinct values? Let's compute.\n\nExample1: Input [7,27,25,12,25] Output [7,34,59,71]\nLet's compute cumulative sum: 7, 7+27=34, +25=59, +12=71, +25=96. Output stops before last? Output length 4 vs input 5. So output is cumulative sum up to before last element? But other examples: Input length 7 output length 6? Example2: Input length 7 output length 6: cumulative sums: 19,34,36,62,85,102,104? Wait compute: 19, +15=34, +2=36, +26=62, +23=85, +17=102, +2=104. Output: [19,34,36,62,85,102] matches cumulative sums up to before last element (exclude final element). Example3: Input length 7 output length 5: cumulative sums: 0,9,22,31,43,72,72? Wait compute: 0, +9=9, +13=22, +9=31, +12=43, +29=72, +0=72. Output: [0,9,22,34,63] Not matching. Let's compute again maybe they are cumulative sum of unique values? Let's examine.\n\nInput3: [0,9,13,9,12,29,0] Output [0,9,22,34,63]\nCumulative sums: 0,9,22,31,43,72,72. Output: 0 matches, 9 matches, 22 matches, then 34 vs 31, 63 vs 72. Not cumulative.\n\nMaybe they are cumulative sum but skipping duplicates? Let's see: Input3 duplicates: 9 appears twice, 0 appears twice. Output length 5 vs 7. Perhaps they remove elements that are repeats of earlier values? Let's test: Keep first occurrence of each value, compute cumulative sum of those kept values? Input3 unique first occurrences order: 0,9,13,12,29. Their cumulative sums: 0,9,22,34,63. That matches output! Yes! So rule: Take input list, remove any element that has already appeared earlier (i.e., keep only first occurrence of each distinct value). Then compute cumulative sum of the kept values, output list of those cumulative sums.\n\nCheck other examples.\n\nExample1: Input [7,27,25,12,25] Unique first occurrences: 7,27,25,12 (skip second 25). Cumulative sums: 7,34,59,71 matches output. Good.\n\nExample2: Input [19,15,2,26,23,17,2] Unique first occurrences: 19,15,2,26,23,17 (skip last 2). Cumulative sums: 19,34,36,62,85,102 matches output. Good.\n\nExample4: Input [14,8,8,28,21,14,8,28] Unique first occurrences: 14,8,28,21 (skip later repeats). Cumulative sums: 14,22,50,71 matches output. Yes.\n\nExample5: Input [28,16,7,7,19,3,15,24] Unique first occurrences: 28,16,7,19,3,15,24 (skip second 7). Cumulative sums: 28,44,51,70,73,88,112 matches output. Yes.\n\nExample6: Input [21,10,5,20,20,21] Unique first: 21,10,5,20 (skip second 20, second 21). Cumulative sums: 21,31,36,56 matches output.\n\nExample7: Input [6,25,7,25,25,15,18] Unique first: 6,25,7,15,18 (skip later 25s). Cumulative sums: 6,31,38,53,71 matches output.\n\nExample8: Input [17,17,11,17,23,11,6,23,17] Unique first: 17,11,23,6 (skip repeats). Cumulative sums: 17,28,51,57 matches output.\n\nExample9: Input [20,30,30,30,16] Unique first: 20,30,16 (skip repeats). Cumulative sums: 20,50,66 matches output.\n\nExample10: Input [16,3,14,30,14] Unique first: 16,3,14,30 (skip second 14). Cumulative sums: 16,19,33,63 matches output.\n\nThus rule identified.\n\nNow implement function fn(x) that returns list of cumulative sums of first occurrences.\n\nImplementation: Use set to track seen. Iterate through x, if not seen, add to result list (cumulative sum). Keep running total.\n\nEdge cases: empty list returns empty.\n\nProvide explanation.\n\nNow produce final answer with tags.assistantfinal<reasoning>\nThe output list is built by first removing any element that has already appeared earlier in the input (keep only the first occurrence of each distinct value, preserving order).  \nThen the cumulative sum of these kept values is returned.\n\nAlgorithm:\n1. Initialise an empty set `seen` and a running total `s = 0`.\n2. Iterate over the input list `x`.\n3. If the current element `v` is not in `seen`:\n   * add it to `seen`,\n   * update the running total `s += v`,\n   * append `s` to the result list.\n4. Return the result list.\n\nThis reproduces all given examples.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    seen = set()\n    total = 0\n    out = []\n    for v in x:\n        if v not in seen:\n            seen.add(v)\n            total += v\n            out.append(total)\n    return out\n```\n</ans>",
+                "Prediction": "def fn(x):\n    seen = set()\n    total = 0\n    out = []\n    for v in x:\n        if v not in seen:\n            seen.add(v)\n            total += v\n            out.append(total)\n    return out",
+                "Reasoning": "The output list is built by first removing any element that has already appeared earlier in the input (keep only the first occurrence of each distinct value, preserving order).  \nThen the cumulative sum of these kept values is returned.\n\nAlgorithm:\n1. Initialise an empty set `seen` and a running total `s = 0`.\n2. Iterate over the input list `x`.\n3. If the current element `v` is not in `seen`:\n   * add it to `seen`,\n   * update the running total `s += v`,\n   * append `s` to the result list.\n4. Return the result list.\n\nThis reproduces all given examples.",
+                "TokenUsage": {
+                    "InputTokens": 548,
+                    "OutputTokens": 1321,
+                    "TotalTokens": 1869,
+                    "ModelCalls": 1,
+                    "UsageComplete": true,
+                    "KnownInputTokens": 548,
+                    "KnownOutputTokens": 1321,
+                    "Calls": [
+                        {
+                            "InputTokens": 548,
+                            "OutputTokens": 1321,
+                            "TotalTokens": 1869,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids",
+                            "Model": "gpt-oss"
+                        }
+                    ]
+                },
+                "Equivalent": true,
+                "scoreTrainSet": 1.0,
+                "scoreEvalSet": 1.0,
+                "CandidateValid": true,
+                "OracleStatus": "accepted",
+                "OracleCounterexamples": [],
+                "OracleDetails": {
+                    "policy": "bounded_search_no_counterexample_v1",
+                    "guarantee": "heuristic_not_global_proof",
+                    "symbolic_status": "unsupported",
+                    "symbolic_domain": {
+                        "length_min": 3,
+                        "length_max": 8,
+                        "element_min": 0,
+                        "element_max": 100
+                    },
+                    "concrete_examples_checked": 532,
+                    "concrete_disagreements": 0,
+                    "symbolic_error": null
+                },
+                "RepairExamples": [],
+                "EvaluationDetails": {
+                    "test_examples": 10,
+                    "correct": 10,
+                    "sample_accuracy": 1.0,
+                    "all_test_correct": true
+                },
+                "epoch": 0,
+                "NumTrainingSamples": 10,
+                "CurrentGuess": "def fn(x):\n    seen = set()\n    total = 0\n    out = []\n    for v in x:\n        if v not in seen:\n            seen.add(v)\n            total += v\n            out.append(total)\n    return out",
+                "CurrentGuessReasoning": "The output list is built by first removing any element that has already appeared earlier in the input (keep only the first occurrence of each distinct value, preserving order).  \nThen the cumulative sum of these kept values is returned.\n\nAlgorithm:\n1. Initialise an empty set `seen` and a running total `s = 0`.\n2. Iterate over the input list `x`.\n3. If the current element `v` is not in `seen`:\n   * add it to `seen`,\n   * update the running total `s += v`,\n   * append `s` to the result list.\n4. Return the result list.\n\nThis reproduces all given examples.",
+                "Accuracy": 1,
+                "Logs": [
+                    {
+                        "Prompt": "Please generate a rule that maps the following inputs to their corresponding outputs using a Python function. The input is a list of integers. The output is also a list of integers.\n\nInput: [7, 27, 25, 12, 25]\nOutput: [7, 34, 59, 71]\nInput: [19, 15, 2, 26, 23, 17, 2]\nOutput: [19, 34, 36, 62, 85, 102]\nInput: [0, 9, 13, 9, 12, 29, 0]\nOutput: [0, 9, 22, 34, 63]\nInput: [14, 8, 8, 28, 21, 14, 8, 28]\nOutput: [14, 22, 50, 71]\nInput: [28, 16, 7, 7, 19, 3, 15, 24]\nOutput: [28, 44, 51, 70, 73, 88, 112]\nInput: [21, 10, 5, 20, 20, 21]\nOutput: [21, 31, 36, 56]\nInput: [6, 25, 7, 25, 25, 15, 18]\nOutput: [6, 31, 38, 53, 71]\nInput: [17, 17, 11, 17, 23, 11, 6, 23, 17]\nOutput: [17, 28, 51, 57]\nInput: [20, 30, 30, 30, 16]\nOutput: [20, 50, 66]\nInput: [16, 3, 14, 30, 14]\nOutput: [16, 19, 33, 63]\n\nPlease format your Python function as follows:\n\n```python\ndef fn(x):\n    # Your code here\n```\n\nInclude the complete function definition, without a function call, inside the requested <ans> tags.\n\nFirst give a concise explanation in <reasoning>...</reasoning>, then the complete candidate in <ans>...</ans>.\n",
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of ints, output list shorter (some elements removed). Possibly cumulative sum of distinct values? Let's compute.\n\nExample1: Input [7,27,25,12,25] Output [7,34,59,71]\nLet's compute cumulative sum: 7, 7+27=34, +25=59, +12=71, +25=96. Output stops before last? Output length 4 vs input 5. So output is cumulative sum up to before last element? But other examples: Input length 7 output length 6? Example2: Input length 7 output length 6: cumulative sums: 19,34,36,62,85,102,104? Wait compute: 19, +15=34, +2=36, +26=62, +23=85, +17=102, +2=104. Output: [19,34,36,62,85,102] matches cumulative sums up to before last element (exclude final element). Example3: Input length 7 output length 5: cumulative sums: 0,9,22,31,43,72,72? Wait compute: 0, +9=9, +13=22, +9=31, +12=43, +29=72, +0=72. Output: [0,9,22,34,63] Not matching. Let's compute again maybe they are cumulative sum of unique values? Let's examine.\n\nInput3: [0,9,13,9,12,29,0] Output [0,9,22,34,63]\nCumulative sums: 0,9,22,31,43,72,72. Output: 0 matches, 9 matches, 22 matches, then 34 vs 31, 63 vs 72. Not cumulative.\n\nMaybe they are cumulative sum but skipping duplicates? Let's see: Input3 duplicates: 9 appears twice, 0 appears twice. Output length 5 vs 7. Perhaps they remove elements that are repeats of earlier values? Let's test: Keep first occurrence of each value, compute cumulative sum of those kept values? Input3 unique first occurrences order: 0,9,13,12,29. Their cumulative sums: 0,9,22,34,63. That matches output! Yes! So rule: Take input list, remove any element that has already appeared earlier (i.e., keep only first occurrence of each distinct value). Then compute cumulative sum of the kept values, output list of those cumulative sums.\n\nCheck other examples.\n\nExample1: Input [7,27,25,12,25] Unique first occurrences: 7,27,25,12 (skip second 25). Cumulative sums: 7,34,59,71 matches output. Good.\n\nExample2: Input [19,15,2,26,23,17,2] Unique first occurrences: 19,15,2,26,23,17 (skip last 2). Cumulative sums: 19,34,36,62,85,102 matches output. Good.\n\nExample4: Input [14,8,8,28,21,14,8,28] Unique first occurrences: 14,8,28,21 (skip later repeats). Cumulative sums: 14,22,50,71 matches output. Yes.\n\nExample5: Input [28,16,7,7,19,3,15,24] Unique first occurrences: 28,16,7,19,3,15,24 (skip second 7). Cumulative sums: 28,44,51,70,73,88,112 matches output. Yes.\n\nExample6: Input [21,10,5,20,20,21] Unique first: 21,10,5,20 (skip second 20, second 21). Cumulative sums: 21,31,36,56 matches output.\n\nExample7: Input [6,25,7,25,25,15,18] Unique first: 6,25,7,15,18 (skip later 25s). Cumulative sums: 6,31,38,53,71 matches output.\n\nExample8: Input [17,17,11,17,23,11,6,23,17] Unique first: 17,11,23,6 (skip repeats). Cumulative sums: 17,28,51,57 matches output.\n\nExample9: Input [20,30,30,30,16] Unique first: 20,30,16 (skip repeats). Cumulative sums: 20,50,66 matches output.\n\nExample10: Input [16,3,14,30,14] Unique first: 16,3,14,30 (skip second 14). Cumulative sums: 16,19,33,63 matches output.\n\nThus rule identified.\n\nNow implement function fn(x) that returns list of cumulative sums of first occurrences.\n\nImplementation: Use set to track seen. Iterate through x, if not seen, add to result list (cumulative sum). Keep running total.\n\nEdge cases: empty list returns empty.\n\nProvide explanation.\n\nNow produce final answer with tags.assistantfinal<reasoning>\nThe output list is built by first removing any element that has already appeared earlier in the input (keep only the first occurrence of each distinct value, preserving order).  \nThen the cumulative sum of these kept values is returned.\n\nAlgorithm:\n1. Initialise an empty set `seen` and a running total `s = 0`.\n2. Iterate over the input list `x`.\n3. If the current element `v` is not in `seen`:\n   * add it to `seen`,\n   * update the running total `s += v`,\n   * append `s` to the result list.\n4. Return the result list.\n\nThis reproduces all given examples.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    seen = set()\n    total = 0\n    out = []\n    for v in x:\n        if v not in seen:\n            seen.add(v)\n            total += v\n            out.append(total)\n    return out\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    seen = set()\n    total = 0\n    out = []\n    for v in x:\n        if v not in seen:\n            seen.add(v)\n            total += v\n            out.append(total)\n    return out",
+                        "Reasoning": "The output list is built by first removing any element that has already appeared earlier in the input (keep only the first occurrence of each distinct value, preserving order).  \nThen the cumulative sum of these kept values is returned.\n\nAlgorithm:\n1. Initialise an empty set `seen` and a running total `s = 0`.\n2. Iterate over the input list `x`.\n3. If the current element `v` is not in `seen`:\n   * add it to `seen`,\n   * update the running total `s += v`,\n   * append `s` to the result list.\n4. Return the result list.\n\nThis reproduces all given examples.",
+                        "TokenUsage": {
+                            "InputTokens": 548,
+                            "OutputTokens": 1321,
+                            "TotalTokens": 1869,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Equivalent": true,
+                        "scoreTrainSet": 1.0,
+                        "scoreEvalSet": 1.0,
+                        "CandidateValid": true,
+                        "OracleStatus": "accepted",
+                        "OracleCounterexamples": [],
+                        "OracleDetails": {
+                            "policy": "bounded_search_no_counterexample_v1",
+                            "guarantee": "heuristic_not_global_proof",
+                            "symbolic_status": "unsupported",
+                            "symbolic_domain": {
+                                "length_min": 3,
+                                "length_max": 8,
+                                "element_min": 0,
+                                "element_max": 100
+                            },
+                            "concrete_examples_checked": 532,
+                            "concrete_disagreements": 0,
+                            "symbolic_error": null
+                        },
+                        "RepairExamples": [],
+                        "EvaluationDetails": {
+                            "test_examples": 10,
+                            "correct": 10,
+                            "sample_accuracy": 1.0,
+                            "all_test_correct": true
+                        }
+                    }
+                ],
+                "InputTokens": 548,
+                "OutputTokens": 1321,
+                "Counterexamples": [
+                    [
+                        [
+                            7,
+                            27,
+                            25,
+                            12,
+                            25
+                        ],
+                        [
+                            7,
+                            34,
+                            59,
+                            71
+                        ]
+                    ],
+                    [
+                        [
+                            19,
+                            15,
+                            2,
+                            26,
+                            23,
+                            17,
+                            2
+                        ],
+                        [
+                            19,
+                            34,
+                            36,
+                            62,
+                            85,
+                            102
+                        ]
+                    ],
+                    [
+                        [
+                            0,
+                            9,
+                            13,
+                            9,
+                            12,
+                            29,
+                            0
+                        ],
+                        [
+                            0,
+                            9,
+                            22,
+                            34,
+                            63
+                        ]
+                    ],
+                    [
+                        [
+                            14,
+                            8,
+                            8,
+                            28,
+                            21,
+                            14,
+                            8,
+                            28
+                        ],
+                        [
+                            14,
+                            22,
+                            50,
+                            71
+                        ]
+                    ],
+                    [
+                        [
+                            28,
+                            16,
+                            7,
+                            7,
+                            19,
+                            3,
+                            15,
+                            24
+                        ],
+                        [
+                            28,
+                            44,
+                            51,
+                            70,
+                            73,
+                            88,
+                            112
+                        ]
+                    ],
+                    [
+                        [
+                            21,
+                            10,
+                            5,
+                            20,
+                            20,
+                            21
+                        ],
+                        [
+                            21,
+                            31,
+                            36,
+                            56
+                        ]
+                    ],
+                    [
+                        [
+                            6,
+                            25,
+                            7,
+                            25,
+                            25,
+                            15,
+                            18
+                        ],
+                        [
+                            6,
+                            31,
+                            38,
+                            53,
+                            71
+                        ]
+                    ],
+                    [
+                        [
+                            17,
+                            17,
+                            11,
+                            17,
+                            23,
+                            11,
+                            6,
+                            23,
+                            17
+                        ],
+                        [
+                            17,
+                            28,
+                            51,
+                            57
+                        ]
+                    ],
+                    [
+                        [
+                            20,
+                            30,
+                            30,
+                            30,
+                            16
+                        ],
+                        [
+                            20,
+                            50,
+                            66
+                        ]
+                    ],
+                    [
+                        [
+                            16,
+                            3,
+                            14,
+                            30,
+                            14
+                        ],
+                        [
+                            16,
+                            19,
+                            33,
+                            63
+                        ]
+                    ]
+                ],
+                "TrainingExampleSource": "initial",
+                "Attempts": [
+                    {
+                        "Response": "analysisWe need to infer rule mapping input list to output list. Let's examine examples.\n\nWe have input list of ints, output list shorter (some elements removed). Possibly cumulative sum of distinct values? Let's compute.\n\nExample1: Input [7,27,25,12,25] Output [7,34,59,71]\nLet's compute cumulative sum: 7, 7+27=34, +25=59, +12=71, +25=96. Output stops before last? Output length 4 vs input 5. So output is cumulative sum up to before last element? But other examples: Input length 7 output length 6? Example2: Input length 7 output length 6: cumulative sums: 19,34,36,62,85,102,104? Wait compute: 19, +15=34, +2=36, +26=62, +23=85, +17=102, +2=104. Output: [19,34,36,62,85,102] matches cumulative sums up to before last element (exclude final element). Example3: Input length 7 output length 5: cumulative sums: 0,9,22,31,43,72,72? Wait compute: 0, +9=9, +13=22, +9=31, +12=43, +29=72, +0=72. Output: [0,9,22,34,63] Not matching. Let's compute again maybe they are cumulative sum of unique values? Let's examine.\n\nInput3: [0,9,13,9,12,29,0] Output [0,9,22,34,63]\nCumulative sums: 0,9,22,31,43,72,72. Output: 0 matches, 9 matches, 22 matches, then 34 vs 31, 63 vs 72. Not cumulative.\n\nMaybe they are cumulative sum but skipping duplicates? Let's see: Input3 duplicates: 9 appears twice, 0 appears twice. Output length 5 vs 7. Perhaps they remove elements that are repeats of earlier values? Let's test: Keep first occurrence of each value, compute cumulative sum of those kept values? Input3 unique first occurrences order: 0,9,13,12,29. Their cumulative sums: 0,9,22,34,63. That matches output! Yes! So rule: Take input list, remove any element that has already appeared earlier (i.e., keep only first occurrence of each distinct value). Then compute cumulative sum of the kept values, output list of those cumulative sums.\n\nCheck other examples.\n\nExample1: Input [7,27,25,12,25] Unique first occurrences: 7,27,25,12 (skip second 25). Cumulative sums: 7,34,59,71 matches output. Good.\n\nExample2: Input [19,15,2,26,23,17,2] Unique first occurrences: 19,15,2,26,23,17 (skip last 2). Cumulative sums: 19,34,36,62,85,102 matches output. Good.\n\nExample4: Input [14,8,8,28,21,14,8,28] Unique first occurrences: 14,8,28,21 (skip later repeats). Cumulative sums: 14,22,50,71 matches output. Yes.\n\nExample5: Input [28,16,7,7,19,3,15,24] Unique first occurrences: 28,16,7,19,3,15,24 (skip second 7). Cumulative sums: 28,44,51,70,73,88,112 matches output. Yes.\n\nExample6: Input [21,10,5,20,20,21] Unique first: 21,10,5,20 (skip second 20, second 21). Cumulative sums: 21,31,36,56 matches output.\n\nExample7: Input [6,25,7,25,25,15,18] Unique first: 6,25,7,15,18 (skip later 25s). Cumulative sums: 6,31,38,53,71 matches output.\n\nExample8: Input [17,17,11,17,23,11,6,23,17] Unique first: 17,11,23,6 (skip repeats). Cumulative sums: 17,28,51,57 matches output.\n\nExample9: Input [20,30,30,30,16] Unique first: 20,30,16 (skip repeats). Cumulative sums: 20,50,66 matches output.\n\nExample10: Input [16,3,14,30,14] Unique first: 16,3,14,30 (skip second 14). Cumulative sums: 16,19,33,63 matches output.\n\nThus rule identified.\n\nNow implement function fn(x) that returns list of cumulative sums of first occurrences.\n\nImplementation: Use set to track seen. Iterate through x, if not seen, add to result list (cumulative sum). Keep running total.\n\nEdge cases: empty list returns empty.\n\nProvide explanation.\n\nNow produce final answer with tags.assistantfinal<reasoning>\nThe output list is built by first removing any element that has already appeared earlier in the input (keep only the first occurrence of each distinct value, preserving order).  \nThen the cumulative sum of these kept values is returned.\n\nAlgorithm:\n1. Initialise an empty set `seen` and a running total `s = 0`.\n2. Iterate over the input list `x`.\n3. If the current element `v` is not in `seen`:\n   * add it to `seen`,\n   * update the running total `s += v`,\n   * append `s` to the result list.\n4. Return the result list.\n\nThis reproduces all given examples.\n</reasoning>\n\n<ans>\n```python\ndef fn(x):\n    seen = set()\n    total = 0\n    out = []\n    for v in x:\n        if v not in seen:\n            seen.add(v)\n            total += v\n            out.append(total)\n    return out\n```\n</ans>",
+                        "Prediction": "def fn(x):\n    seen = set()\n    total = 0\n    out = []\n    for v in x:\n        if v not in seen:\n            seen.add(v)\n            total += v\n            out.append(total)\n    return out",
+                        "Reasoning": "The output list is built by first removing any element that has already appeared earlier in the input (keep only the first occurrence of each distinct value, preserving order).  \nThen the cumulative sum of these kept values is returned.\n\nAlgorithm:\n1. Initialise an empty set `seen` and a running total `s = 0`.\n2. Iterate over the input list `x`.\n3. If the current element `v` is not in `seen`:\n   * add it to `seen`,\n   * update the running total `s += v`,\n   * append `s` to the result list.\n4. Return the result list.\n\nThis reproduces all given examples.",
+                        "TokenUsage": {
+                            "InputTokens": 548,
+                            "OutputTokens": 1321,
+                            "TotalTokens": 1869,
+                            "ReasoningTokens": null,
+                            "Source": "vllm_token_ids"
+                        },
+                        "Error": null
+                    }
+                ],
+                "StopReason": "oracle_accepted"
+            }
+        ]
+    ],
+    "oracle": "cvc5_sequence_or_bounded_Python",
+    "TaskSettings": {
+        "list_setting": "paper_clean",
+        "n_train": 10,
+        "n_test": 10,
+        "noise_ratio": 0.0,
+        "hypothesis": "Python_fn_x",
+        "python_syntax": "standard_Python",
+        "prompt_variant": "base_with_reasoning_and_ans",
+        "method": "shared_CE_pipeline_not_paper_SRR",
+        "Difficulty": {
+            "catalog_version": "benchmark_difficulty_v2",
+            "id": "c237",
+            "tier": "L5",
+            "level": 5,
+            "levels": 5,
+            "axis": "reference_syntax_complexity",
+            "proxy": true,
+            "features": {
+                "nodes": 66,
+                "loops": 2,
+                "conditions": 1,
+                "calls": 3,
+                "subscripts": 2,
+                "comprehensions": 0,
+                "score": 99,
+                "population_rank": 240
+            }
+        },
+        "TrainingPoolSize": 10,
+        "ScheduledTrainingBudget": 10,
+        "EvaluationPoolSize": 10,
+        "RoundBudget": 10,
+        "StandardSampleSchedule": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+        ]
+    }
+}
